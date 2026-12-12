@@ -718,8 +718,13 @@ const save=()=>store.set("opt",opt);
 const curSet=()=>({books:opt.books.slice(),lvl:opt.lvl,types:opt.types.slice(),label:selLabel()});
 // the questions of a selection, in all levels; a game takes the chosen level, and fills from the nearest level when it has too few
 const inSet=(s,q)=>s.books.includes(q.b)&&s.types.includes(q.t);
-const pool=()=>QS.filter(q=>inSet(opt,q)&&q.l===opt.lvl);
-const avail=()=>QS.filter(q=>inSet(opt,q)).length;
+// one game never has two questions on the same verse (one would give away the other): vk is a question's verses
+const vk=q=>q.vk||(q.vk=q.v.map(x=>q.b+" "+x[0]));
+function distinct(list,used){used=used||new Set();const out=[];
+ for(const q of list){const k=vk(q);if(k.some(x=>used.has(x)))continue;k.forEach(x=>used.add(x));out.push(q)}
+ return out}
+const pool=()=>distinct(QS.filter(q=>inSet(opt,q)&&q.l===opt.lvl));
+const avail=()=>distinct(QS.filter(q=>inSet(opt,q))).length;
 const effLen=()=>opt.len?Math.min(opt.len,avail()):pool().length;
 const NEAR={1:[2,3],2:[1,3],3:[2,1]};
 function setLabel(s){
@@ -738,12 +743,13 @@ const boxOf=w=>ST[w.key]==null?null:ST[w.key];
 const weight=w=>{const b=boxOf(w);return b==null?3:WT[Math.min(b,5)]};
 const mastered=w=>(boxOf(w)??0)>=3;
 function learnt(w,ok){const b=boxOf(w);ST[w.key]=ok?Math.min((b??1)+1,5):0;store.set("stats",ST)}
-function pickWeighted(list,n){return shuffle(list.map(w=>({w,k:Math.pow(Math.random(),1/weight(w))})).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.w))}
+const byWeight=list=>list.map(w=>({w,k:Math.pow(Math.random(),1/weight(w))})).sort((a,b)=>b.k-a.k).map(x=>x.w);
 // a game's questions: the chosen level first (questions not in "not" when there are enough), then the nearest levels
 function pickGame(s,n,not){
  const all=QS.filter(q=>inSet(s,q)),lv=all.filter(q=>q.l===s.lvl),fresh=not?lv.filter(q=>!not.includes(q.id)):lv;
- let p=fresh.length>=n?fresh:lv,qs=pickWeighted(p,Math.min(n,p.length));
- if(qs.length<n){for(const l of NEAR[s.lvl]){if(qs.length>=n)break;const more=pickWeighted(all.filter(q=>q.l===l),n-qs.length);p=p.concat(more);qs=qs.concat(more)}qs=shuffle(qs)}
+ const used=new Set(),take=(list,k)=>{const got=distinct(byWeight(list),new Set(used)).slice(0,k);got.forEach(q=>vk(q).forEach(x=>used.add(x)));return got};
+ let p=distinct(fresh).length>=n?fresh:lv,qs=shuffle(take(p,n));
+ if(qs.length<n){for(const l of NEAR[s.lvl]){if(qs.length>=n)break;const more=take(all.filter(q=>q.l===l),n-qs.length);p=p.concat(more);qs=qs.concat(more)}qs=shuffle(qs)}
  return {p,qs};
 }
 
@@ -805,7 +811,7 @@ function start(list,ch,re){
  let p,qs,set,label,key;
  if(ch){qs=ch.qs.map(q=>QBI[q.id]);p=qs;set=ch.set;label=ch.set.label;key=""}
  else if(re){({p,qs}=pickGame(re.set,re.n,re.not));set=re.set;label=re.set.label;key=keyOf(re.set)}
- else if(list){qs=list;p=list;set=curSet();label=selLabel();key=selKey()}
+ else if(list){qs=distinct(list);p=qs;set=curSet();label=selLabel();key=selKey()}
  else{({p,qs}=pickGame(opt,effLen()));set=curSet();label=selLabel();key=selKey()}
  if(!qs.length)return;
  S={qs,i:0,v:0,hist:[],help:{two:ch?ch.help:3},score:0,streak:0,best:0,miss:[],friend:false,fpick:null,isRetry:!!list,
