@@ -28,7 +28,7 @@ from corpus import BOOKS, cons, load, text  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
 QDIR = Path(__file__).parent / "questions"
-FILES = {"Gen": "genesis.json", "Exod": "exodus.json"}
+FILES = {"Gen": "genesis.json", "Exod": "exodus.json", "Lev": "leviticus.json"}
 MIN_PER_BOOK = 60
 TYPES = {"v": "השלם את הפסוק", "s": "מי אמר למי", "f": "שאלת עובדה"}
 LEVELS = {1: "קל", 2: "בינוני", 3: "קשה"}
