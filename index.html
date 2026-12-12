@@ -669,8 +669,10 @@ const TYPES={v:{n:"השלם את הפסוק",ask:"השלימו את הפסוק"}
 const BOOKS=[["Gen","בראשית"],["Exod","שמות"],["Lev","ויקרא"],["Num","במדבר"],["Deut","דברים"]],bookHe=id=>(BOOKS.find(b=>b[0]===id)||[,id])[1];
 const QBK=QB.books.map(b=>b.id),hasBook=b=>QBK.includes(b);
 // niqqud: the texts come with it; with the "ניקוד" switch off it is removed (all points, keeping the maqaf)
-const NIQ=/[֑-ֽֿ-ׇ]/g,plain=x=>String(x).replace(NIQ,"");
-const nq=x=>opt.niq?String(x):plain(x);
+// the divine name (יהוה, with any niqqud, also after a prefix such as לַיהוָה) is shown as ה׳; the source text is not changed
+const SHEM=/י[֑-ׇ]*ה[֑-ׇ]*ו[֑-ׇ]*ה[֑-ֽֿ-ׇ]*(?![א-ת])/g,shem=x=>String(x).replace(SHEM,"ה׳");
+const NIQ=/[֑-ֽֿ-ׇ]/g,plain=x=>shem(x).replace(NIQ,"");
+const nq=x=>opt.niq?shem(x):plain(x);
 const isVerse=w=>w.t!=="f"; // the sign shows a verse or a quote
 const ansVerse=w=>w.t==="v"; // the answers are words of a verse
 const heb=n=>{const o="אבגדהוזחט",d="יכלמנסעפצ";if(n===15)return"טו";if(n===16)return"טז";let s="";if(n>=100){s+="קרשת"[Math.floor(n/100)-1];n%=100}if(n>=10){s+=d[Math.floor(n/10)-1];n%=10}return s+(n?o[n-1]:"")};

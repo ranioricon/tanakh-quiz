@@ -10,7 +10,7 @@ from pathlib import Path
 
 SRC = Path(__file__).parent / "source"
 NS = "{http://www.bibletechnologies.net/2003/OSIS/namespace}"
-BOOKS = [("Gen", "Genesis", "בראשית")]  # later: Exod, Lev, Num, Deut
+BOOKS = [("Gen", "Genesis", "בראשית"), ("Exod", "Exodus", "שמות")]  # later: Lev, Num, Deut
 
 # cantillation U+0591-U+05AF, meteg U+05BD, rafe U+05BF, upper/lower dots U+05C4/5, the morpheme slash, joiners
 DROP = re.compile("[֑-ֽֿׅ֯ׄ/͏‌‍]")
@@ -62,8 +62,12 @@ if __name__ == "__main__":
     import sys
     V = load()
     print(len(V), "verses")
+    book = "Gen"
     for ref in sys.argv[1:]:
+        if ":" not in ref:  # a book code: Gen, Exod, ...
+            book = ref
+            continue
         c, n = ref.split(":")
         a, _, b = n.partition("-")
         for k in range(int(a), int(b or a) + 1):
-            print(f"{c}:{k}", text(V[("Gen", int(c), k)]))
+            print(f"{c}:{k}", text(V[(book, int(c), k)]))
