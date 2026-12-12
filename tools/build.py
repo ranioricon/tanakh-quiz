@@ -1,0 +1,297 @@
+"""Builds questions.js from tools/questions/*.json and the Torah text, and checks every question.
+
+    python tools/build.py          # check, and write questions.js and review-sample.csv only if there are no errors
+
+Checks:
+- every reference exists in the text;
+- "complete the verse" (v): the opening is found in the verse, and wherever it appears in the text it continues
+  with the same words (otherwise there would be two right answers); the right answer is the next n words of the
+  source itself; a wrong answer is never what follows the opening anywhere in the text, never the start of the
+  verse's own continuation, and all its words exist in the text (their niqqud is taken from it);
+- "who said to whom" (s): the quote is in the referenced verses and nowhere else in the text, and the evidence
+  words (speaker and listener) are in the referenced verses;
+- fact (f): the evidence words are in the referenced verses;
+- four different answers, no duplicate questions, and the count per book, level and type.
+Warnings (for a look by eye): a wrong answer of a fact question whose words appear in its verses.
+"""
+import csv
+import json
+import random
+import re
+import sys
+import unicodedata
+from collections import Counter, defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from corpus import BOOKS, cons, load, text  # noqa: E402
+
+ROOT = Path(__file__).parent.parent
+QDIR = Path(__file__).parent / "questions"
+FILES = {"Gen": "genesis.json"}
+MIN_PER_BOOK = 60
+TYPES = {"v": "השלם את הפסוק", "s": "מי אמר למי", "f": "שאלת עובדה"}
+LEVELS = {1: "קל", 2: "בינוני", 3: "קשה"}
+
+V = load()
+ORDER = list(V)  # verses in order
+errors, warns = [], []
+
+
+def err(q, msg):
+    errors.append(f"[{q.get('r')}] {q.get('q')}: {msg}")
+
+
+def heb(n):
+    """1 → א, 15 → טו, 16 → טז, 21 → כא (no geresh, as in "בראשית כא, ג")."""
+    ones, tens, hund = "אבגדהוזחט", "יכלמנסעפצ", "קרשת"
+    out = ""
+    while n >= 400:
+        out += "ת"; n -= 400
+    if n >= 100:
+        out += hund[n // 100 - 1]; n %= 100
+    if n in (15, 16):
+        return out + ("טו" if n == 15 else "טז")
+    if n >= 10:
+        out += tens[n // 10 - 1]; n %= 10
+    if n:
+        out += ones[n - 1]
+    return out
+
+
+def parse_refs(book, r):
+    """"1:3-5,1:31" → [(book,1,3),(book,1,4),(book,1,5),(book,1,31)], and the parts for display."""
+    out, parts = [], []
+    for part in r.split(","):
+        c, vv = part.strip().split(":")
+        a, _, b = vv.partition("-")
+        a, b = int(a), int(b or a)
+        parts.append((int(c), a, b))
+        for k in range(a, b + 1):
+            out.append((book, int(c), k))
+    return out, parts
+
+
+def ref_he(bname, parts):
+    s = []
+    for c, a, b in parts:
+        s.append(f"{heb(c)}, {heb(a)}" + (f"-{heb(b)}" if b != a else ""))
+    return bname + " " + "; ".join(s)
+
+
+def sefaria(ben, parts):
+    c, a, _ = parts[0]
+    c2, _, b = parts[-1]
+    if c2 == c:
+        rng = f"{c}.{a}" + (f"-{b}" if b != a else "")
+    else:
+        rng = f"{c}.{a}-{c2}.{b}"
+    return f"https://www.sefaria.org/{ben}.{rng}?lang=he"
+
+
+# ---- the text as consonants, for searching
+CV = {k: [cons(w) for w, _ in ws] for k, ws in V.items()}
+CVS = {k: " ".join(ws) for k, ws in CV.items()}
+ALL = "\n".join(CVS.values())
+FORMS = defaultdict(Counter)  # consonants → Counter((form, maqaf))
+FORM_SET = {}  # a form typed with niqqud (in any order of the marks) → the form as the source writes it
+for ws in V.values():
+    for w, m in ws:
+        FORMS[cons(w)][(w, m)] += 1
+        FORM_SET[unicodedata.normalize("NFC", w)] = w
+NIQ = re.compile("[ְ-ׇ]")
+
+
+def occurrences(seq):
+    """Every (verse, start index) where the word sequence seq (consonants) appears."""
+    n, out = len(seq), []
+    for k, ws in CV.items():
+        for i in range(len(ws) - n + 1):
+            if ws[i:i + n] == seq:
+                out.append((k, i))
+    return out
+
+
+def vocalize(q, phrase):
+    """A wrong answer written without niqqud: every word gets its most common form in the text.
+    A word written with niqqud is used as is, and must exist in the text in that form."""
+    words, picks = phrase.split(), []
+    for j, w in enumerate(words):
+        last = j == len(words) - 1
+        if NIQ.search(w):
+            parts = w.split("־")
+            for k, part in enumerate(parts):
+                src = FORM_SET.get(unicodedata.normalize("NFC", part))
+                if not src:
+                    err(q, f"the form {part} is not in the text")
+                picks.append((src or part, k < len(parts) - 1))
+            continue
+        c = cons(w)
+        if c not in FORMS:
+            err(q, f"the word {w} is not in the text")
+            picks.append((w, False))
+            continue
+        cands = FORMS[c].most_common()
+        if last:  # the last word never ends with a maqaf
+            cands = [x for x in cands if not x[0][1]] or [((cands[0][0][0], False), 0)]
+        picks.append(cands[0][0])
+    return text(picks)
+
+
+def build():
+    out = []
+    books = {code: (ben, bhe) for code, ben, bhe in BOOKS}
+    for code, fname in FILES.items():
+        ben, bhe = books[code]
+        src = json.loads((QDIR / fname).read_text(encoding="utf-8"))
+        for q in [x for x in src if "t" in x]:
+            refs, parts = parse_refs(code, q["r"])
+            missing = [k for k in refs if k not in V]
+            if missing:
+                err(q, f"no such verse: {missing}")
+                continue
+            vt = [(f"{heb(k[1])}, {heb(k[2])}", text(V[k])) for k in refs]
+            item = {"b": code, "t": q["t"], "l": q["l"], "r": q["r"], "c": parts[0][0],
+                    "rh": ref_he(bhe, parts), "u": sefaria(ben, parts), "v": vt}
+            vtext = " ".join(CVS[k] for k in refs)
+
+            if q["t"] == "v":
+                k = refs[0]
+                stem, n = cons(q["q"]).split(), q["n"]
+                hits = [i for kk, i in occurrences(stem) if kk == k]
+                if not hits:
+                    err(q, "the opening is not in the verse")
+                    continue
+                i = hits[0]
+                if i + len(stem) + n > len(V[k]):
+                    err(q, "the answer runs past the end of the verse")
+                    continue
+                words = V[k]
+                item["q"] = ("…" if i else "") + text(words[i:i + len(stem)]) + " …"
+                ans_words = words[i + len(stem):i + len(stem) + n]
+                item["a"] = text(ans_words)
+                a_cons = " ".join(CV[k][i + len(stem):i + len(stem) + n])
+                rest = " ".join(CV[k][i + len(stem):])
+                # wherever the opening appears, it must go on with the same words
+                for kk, j in occurrences(stem):
+                    nxt = " ".join(CV[kk][j + len(stem):j + len(stem) + n])
+                    if nxt != a_cons:
+                        err(q, f"the opening also appears in {kk[1]}:{kk[2]}, going on with: {nxt}")
+                wrong = []
+                for w in q["w"]:
+                    wc = cons(w)
+                    if wc == a_cons or a_cons.startswith(wc) or rest.startswith(wc):
+                        err(q, f"the wrong answer {w} is right (it is what the verse says)")
+                    if (" ".join(stem) + " " + wc) in ALL:
+                        err(q, f"the opening goes on with {w} somewhere in the text")
+                    wrong.append(vocalize(q, w))
+                item["w"] = wrong
+                item["ac"], item["wc"] = a_cons, [cons(w) for w in q["w"]]
+
+            elif q["t"] == "s":
+                qc = cons(q["q"])
+                if f" {qc} " not in f" {vtext} ":
+                    err(q, "the quote is not in the verses")
+                    continue
+                elsewhere = [f"{k[1]}:{k[2]}" for k in ORDER if k not in refs and f" {qc} " in f" {CVS[k]} "]
+                if elsewhere:
+                    err(q, f"the quote also appears in {elsewhere}")
+                # the quote with its niqqud, from the source
+                for k in refs:
+                    ws = CV[k]
+                    seq = qc.split()
+                    hit = [i for i in range(len(ws) - len(seq) + 1) if ws[i:i + len(seq)] == seq]
+                    if hit:
+                        item["q"] = text(V[k][hit[0]:hit[0] + len(seq)])
+                        break
+                else:
+                    err(q, "the quote crosses a verse boundary")
+                    continue
+                for e in q.get("ev", []):
+                    if cons(e) not in vtext:
+                        err(q, f"the evidence {e} is not in the verses")
+                if not q.get("ev"):
+                    err(q, "no evidence for the speaker")
+                item["a"], item["w"] = q["a"], q["w"]
+
+            elif q["t"] == "f":
+                for e in q.get("ev", []):
+                    if cons(e) not in vtext:
+                        err(q, f"the evidence {e} is not in the verses")
+                if not q.get("ev"):
+                    err(q, "no evidence")
+                for w in q["w"]:
+                    wc = cons(w)
+                    if len(wc) > 2 and re.search(r"(^| )[והבלמכש]?" + re.escape(wc) + r"( |$)", vtext):
+                        warns.append(f"[{q['r']}] {q['q']}: the wrong answer '{w}' is in the verse — check by eye")
+                item["q"], item["a"], item["w"] = q["q"], q["a"], q["w"]
+            else:
+                err(q, "unknown type")
+                continue
+
+            if len(item["w"]) != 3:
+                err(q, "needs exactly 3 wrong answers")
+            opts = [item["a"]] + item["w"]
+            if len({" ".join(NIQ.sub("", x).split()) for x in opts}) != 4:
+                err(q, f"the answers are not all different: {opts}")
+            if q["l"] not in LEVELS:
+                err(q, "bad level")
+            out.append(item)
+
+    # duplicates: the same question twice, or two questions on the same verse and type
+    seen = {}
+    for it in out:
+        for key in [("q", it["t"], cons(it["q"]) or it["q"]), ("r", it["b"], it["r"], it["t"])]:
+            if key in seen:
+                errors.append(f"duplicate: [{it['r']}] {it['q']} — and [{seen[key]['r']}] {seen[key]['q']}")
+            seen[key] = it
+    # ids: book.chapter.verse.type, stable when questions are added or moved
+    ids = Counter()
+    for it in out:
+        base = f"{it['b']}.{it['r'].split(',')[0].replace(':', '.')}.{it['t']}"
+        ids[base] += 1
+        it["id"] = base if ids[base] == 1 else f"{base}{ids[base]}"
+    return out
+
+
+def write(out):
+    pub = [{k: it[k] for k in ("id", "b", "t", "l", "c", "r", "rh", "u", "q", "a", "w", "v")} for it in out]
+    books = [{"id": c, "en": e, "he": h} for c, e, h in BOOKS]
+    js = ("// Generated by tools/build.py from tools/questions/*.json and the Westminster Leningrad Codex (OSHB). Do not edit.\n"
+          "const QB=" + json.dumps({"books": books, "qs": pub}, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    (ROOT / "questions.js").write_text(js, encoding="utf-8")
+    # review sample: 10 random questions from every book (all of them if fewer), with the source and the right answer
+    rnd = random.Random(2026)
+    rows = []
+    for c, _, h in BOOKS:
+        qs = [x for x in out if x["b"] == c]
+        for it in sorted(rnd.sample(qs, min(10, len(qs))), key=lambda x: ORDER.index((c, x["c"], int(x["r"].split(",")[0].split(":")[1].split("-")[0])))):
+            rows.append([h, TYPES[it["t"]], LEVELS[it["l"]], it["q"], it["a"], " | ".join(it["w"]), it["rh"],
+                         " ".join(t for _, t in it["v"]), it["u"]])
+    with open(ROOT / "review-sample.csv", "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["חומש", "סוג", "רמה", "השאלה", "התשובה הנכונה", "התשובות השגויות", "המקור", "הפסוק", "קישור"])
+        w.writerows(rows)
+
+
+if __name__ == "__main__":
+    out = build()
+    cnt = Counter((it["b"], it["l"], it["t"]) for it in out)
+    for c, _, h in BOOKS:
+        total = sum(v for k, v in cnt.items() if k[0] == c)
+        print(f"{h}: {total} questions")
+        for l in LEVELS:
+            print("  ", LEVELS[l], {TYPES[t]: cnt[(c, l, t)] for t in TYPES})
+        if total < MIN_PER_BOOK:
+            errors.append(f"{h}: only {total} questions, at least {MIN_PER_BOOK} needed")
+    if "-v" in sys.argv:
+        for it in out:
+            print(f"\n{it['id']} [{LEVELS[it['l']]}] {it['q']}\n   ✓ {it['a']}\n   ✗ " + "\n   ✗ ".join(it["w"]))
+    for w in warns:
+        print("WARN", w)
+    for e in errors:
+        print("ERROR", e)
+    if errors:
+        sys.exit(f"{len(errors)} errors: nothing written")
+    write(out)
+    print("OK: questions.js and review-sample.csv written")
