@@ -1,5 +1,5 @@
 // Tanakh Quiz – offline support. Bump V when you upload a new version.
-const V = "tanakh-v3";
+const V = "tanakh-v4";
 const CORE = ["./", "./index.html", "./questions.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 const CDN = /^fonts\.(googleapis|gstatic)\.com$/;
 

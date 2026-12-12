@@ -30,6 +30,7 @@ ROOT = Path(__file__).parent.parent
 QDIR = Path(__file__).parent / "questions"
 FILES = {"Gen": "genesis.json", "Exod": "exodus.json", "Lev": "leviticus.json"}
 MIN_PER_BOOK = 60
+PER_LEVEL = 30  # the target: 90 questions a book, 30 at each level (10 v, 8 s, 12 f)
 TYPES = {"v": "השלם את הפסוק", "s": "מי אמר למי", "f": "שאלת עובדה"}
 LEVELS = {1: "קל", 2: "בינוני", 3: "קשה"}
 
@@ -284,6 +285,10 @@ if __name__ == "__main__":
             print("  ", LEVELS[l], {TYPES[t]: cnt[(c, l, t)] for t in TYPES})
         if total < MIN_PER_BOOK:
             errors.append(f"{h}: only {total} questions, at least {MIN_PER_BOOK} needed")
+        for l in LEVELS:
+            n = sum(cnt[(c, l, t)] for t in TYPES)
+            if n < PER_LEVEL:
+                warns.append(f"{h}: {LEVELS[l]} has {n} questions, the target is {PER_LEVEL}")
     if "-v" in sys.argv:
         for it in out:
             print(f"\n{it['id']} [{LEVELS[it['l']]}] {it['q']}\n   ✓ {it['a']}\n   ✗ " + "\n   ✗ ".join(it["w"]))
