@@ -477,6 +477,19 @@ body[data-s=chal] .hill,body[data-s=cmp] .hill{height:clamp(24px,3vw,36px)}
 .pair{grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.pair{grid-template-columns:auto auto auto}}
 .hero .marq .wt{font:700 16px/1.6 "Frank Ruhl Libre","David",serif}
+/* parashot: a row under the books (the picker and this week's parasha), the picker, and the row in learn mode */
+.chips.pars{margin-top:6px}
+.chips.pars .chip{min-height:34px;padding:2px 12px;font-size:14px}
+.chips.pars .chip .x2{margin-inline-start:6px;font-weight:800;opacity:.8}
+.ppcard{max-width:760px;padding:22px 20px 0;scroll-padding-bottom:90px}
+.ppcard .ppsub{text-align:center;color:var(--mute);font-size:14px;margin:0 0 4px}
+.ppcard h4{margin:12px 0 6px;font:400 18px/1.2 "Secular One",Rubik,sans-serif}
+.ppcard .chips{gap:6px}
+.ppcard .chips .chip{min-height:34px;padding:2px 11px;font-size:14px}
+.ppcard .row{position:sticky;bottom:0;margin:12px -20px 0;padding:12px 20px 16px;background:var(--bg);border-top:1px solid var(--line);gap:8px}
+.ppcard .row .btn{min-height:44px;padding:8px 18px;font-size:16px}
+@media(max-width:600px){.ppcard{padding:18px 14px 0}.ppcard .row{margin:10px -14px 0;padding:10px 8px 12px;gap:6px;flex-wrap:nowrap}.ppcard .row .btn{min-height:40px;padding:6px 11px;font-size:14px;white-space:nowrap}}
+.lhead .chips.lpars .chip{min-height:32px;padding:1px 10px;font-size:14px}
 /* the source after answering: the reference, a link to Sefaria, and the verse in a small card */
 .src{flex-basis:100%;max-width:680px;margin:0 auto;padding:5px 12px 6px;border-radius:12px;background:var(--soft);border:2px solid var(--line);text-align:start;cursor:pointer}
 .src .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -523,6 +536,7 @@ body[data-s=play] .fb{gap:6px 12px}
  .panel .qhead{margin:4px 0 2px}
  .panel .chips{gap:5px}
  .panel .chip,.chips.books .chip{min-height:36px;padding:2px 10px;font-size:14px}
+ .panel .chips.pars{margin-top:5px}.panel .chips.pars .chip{min-height:32px;padding:1px 10px;font-size:13px}
  .panel .chip.len{min-width:44px}
  .panel .chip .n{margin-inline-start:4px;padding:0 5px}
  .gorow{position:static;margin:12px 0 0;padding:0;background:none;gap:6px}
@@ -568,8 +582,9 @@ body[data-s=play] .fb{gap:6px 12px}
   </div></div>
   <div data-v="learn"><div class="lhead">
    <h1>מצב למידה</h1>
-   <p class="sub">כל השאלות לפי חומש ופרק, עם התשובות והמקורות.</p>
+   <p class="sub">כל השאלות לפי חומש, פרשה ופרק, עם התשובות והמקורות.</p>
    <div class="chips" id="lbooks"></div>
+   <div class="chips lpars" id="lpars"></div>
    <input class="search" id="q" type="search" autocomplete="off" placeholder="חיפוש בשאלות ובתשובות…" aria-label="חיפוש בשאלות ובתשובות">
    <div class="chips chaps" id="lchaps"></div>
   </div></div>
@@ -584,7 +599,7 @@ body[data-s=play] .fb{gap:6px 12px}
 <main class="wrap">
  <section data-v="home"><div class="panel">
   <div class="qhead"><button class="ttsT" id="niqHome" aria-pressed="true"><span class="sw" aria-hidden="true"></span><span>ניקוד</span></button><button class="ttsT" id="timerHome" aria-pressed="true"><span class="sw" aria-hidden="true"></span><span>עם שעון ⏱</span></button><button class="hsb" id="hsHome">🏆 שיאים</button></div>
-  <div><h2>בחרו חומש</h2><div class="chips books" id="books"></div></div>
+  <div><h2>בחרו חומש או פרשה</h2><div class="chips books" id="books"></div><div class="chips pars" id="parRow"></div></div>
   <div class="pair" id="pair">
    <div><h2>רמה</h2><div class="chips" id="lvls"></div></div>
    <div><h2>סוג השאלות</h2><div class="chips" id="types"></div></div>
@@ -641,6 +656,12 @@ body[data-s=play] .fb{gap:6px 12px}
  </section>
 </main>
 <div class="modal hide" id="hs" role="dialog" aria-modal="true"><div class="mcard hscard"><button class="x" id="hsClose" aria-label="סגירה">×</button><div class="board" id="hsBoard"></div></div></div>
+<div class="modal hide" id="parPick" role="dialog" aria-modal="true" aria-labelledby="ppT"><div class="mcard ppcard">
+ <button class="x" id="ppClose" aria-label="סגירה">×</button>
+ <h3 id="ppT">בחרו פרשות</h3><p class="ppsub">אחת או כמה. המספר הוא מספר השאלות ברמה ובסוגים שבחרתם.</p>
+ <div id="ppList"></div>
+ <div class="row"><button class="btn alt" id="ppWeek"></button><button class="btn alt" id="ppClear">ניקוי</button><button class="btn" id="ppDone">סיום</button></div>
+</div></div>
 <div class="modal hide" id="share" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="mcard shcard">
  <button class="x" id="shClose" aria-label="סגירה">×</button>
  <h3 id="shT"></h3><p class="shmsg" id="shMsg"></p><input id="shUrl" readonly aria-label="הקישור">
@@ -707,17 +728,69 @@ const choicesOf=q=>shuffle([{a:q.a,key:q.key},...q.w.map((a,i)=>({a,key:q.key+"#
 const choicesBy=(q,p)=>p.map(j=>j===0?{a:q.a,key:q.key}:{a:q.w[j-1],key:q.key+"#"+(j-1)});
 const permOf=(q,ch)=>ch.map(x=>x.key===q.key?0:+x.key.split("#")[1]+1);
 
+// ---- parashot (questions.js, from tools/parashot.json): a question's p is its parasha, an index in PARS
+const PARS=QB.parashot;
+// ---- this week's parasha, by the calendar of Israel, worked out here (no server). The Hebrew calendar (the molad and its
+// postponements) gives every year's Rosh Hashana; the year's Shabbatot, without the festivals, get the parashot in order,
+// held in place by three fixed points (Tzav before Pesach in a regular year, Devarim on the Shabbat before Tisha B'Av,
+// Nitzavim before Rosh Hashana), with pairs joined where there are fewer Shabbatot than parashot.
+// Days are counted from 1970-01-01 (day 0, a Thursday). Parashot are indexes 0-53 (Bereshit … Vezot HaBerakha).
+const WEEK=(()=>{
+ const elapsed=y=>{const m=Math.floor((235*y-234)/19),p=12084+13753*m;let d=29*m+Math.floor(p/25920);if(3*(d+1)%7<3)d++;return d};
+ const fix=y=>{const a=elapsed(y-1),b=elapsed(y),c=elapsed(y+1);return c-b===356?2:b-a===382?1:0};
+ const rh=y=>elapsed(y)+fix(y)-2092590; // 1 Tishrei of year y (the Hebrew epoch is day -1373427 from 1 January of year 1)
+ const wd=d=>((d+4)%7+7)%7,leap=y=>(7*y+1)%19<7;
+ const sats=(a,b)=>{const o=[];for(let d=a+(6-wd(a)+7)%7;d<=b;d+=7)o.push(d);return o};
+ // the Shabbatot of [a,b] get the parashot ps in order; when they are fewer, the first pairs of "join" are read together
+ const fill=(out,days,ps,join)=>{let k=ps.length-days.length;const g=[],j=new Set(join.slice(0,Math.max(k,0)).map(x=>x[0]));
+  for(let i=0;i<ps.length;i++){if(j.has(ps[i])){g.push([ps[i],ps[i+1]]);i++}else g.push([ps[i]])}
+  if(g.length!==days.length)throw Error("calendar");days.forEach((d,i)=>out.set(d,g[i]))};
+ const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+ const cache={};
+ // every Shabbat of year y (from Rosh Hashana to the eve of the next one): its parashot, or [] on a festival
+ function year(y){
+  if(cache[y])return cache[y];
+  const r0=rh(y),r1=rh(y+1),out=new Map(),pesach=r1-163,av9=r1-51; // 15 Nisan and 9 Av, counted back from the next Rosh Hashana
+  const fest=d=>{const t=d-r0;return t<=1||t===9||(t>=14&&t<=21)||(d>=pesach&&d<pesach+7)};
+  // Tishrei: Shabbat Shuva and the Shabbat before Sukkot read Vayelekh (when it was not read with Nitzavim) and Ha'azinu
+  const tish=sats(r0,r0+21),free=tish.filter(d=>!fest(d)),late=[51,52].slice(2-free.length);
+  tish.forEach(d=>out.set(d,fest(d)?(d===r0+21?[53]:[]):[late[free.indexOf(d)]])); // Shemini Atzeret on Shabbat: Vezot HaBerakha
+  const all=sats(r0+22,r1-1),days=all.filter(d=>!fest(d));
+  all.filter(fest).forEach(d=>out.set(d,[]));
+  const dev=days.filter(d=>d<=av9).pop(),bD=days.indexOf(dev),last=days.length-1;
+  const joinNV=[4,6].includes(wd(r1)); // Rosh Hashana on Thursday or Shabbat: Nitzavim and Vayelekh together
+  fill(out,days.slice(bD,last),range(43,49),[]);
+  out.set(days[last],joinNV?[50,51]:[50]);
+  const summer=[[41,42],[26,27],[28,29],[31,32]];
+  if(leap(y))fill(out,days.slice(0,bD),range(0,42),[[41,42],[21,22]].concat(summer.slice(1)));
+  else{const tz=days.filter(d=>d<pesach).length;
+   fill(out,days.slice(0,tz),range(0,24),[[21,22]]);fill(out,days.slice(tz,bD),range(25,42),summer)}
+  return cache[y]=out;
+ }
+ const yearOf=d=>{const g=new Date(d*864e5).getUTCFullYear()+3761;return d>=rh(g)?g:g-1};
+ // the parashot of the Shabbat on or after day d (the coming one, or today on Shabbat); on a festival, the next Shabbat that has one
+ function at(d){for(let s=d+(6-wd(d)+7)%7,i=0;i<5;s+=7,i++){const p=year(yearOf(s)).get(s);if(p&&p.length)return {day:s,ps:p,later:i>0}}return null}
+ return {at,year,rh,today:()=>{const n=new Date();return Math.round(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5)}};
+})();
+const weekPs=()=>{const w=WEEK.at(WEEK.today());return w?w.ps:[]};
+// "פרשת וישב", "פרשות ויקהל ופקודי", "3 פרשות"
+const parsName=ps=>{ps=ps.slice().sort((a,b)=>a-b);return ps.length===1?"פרשת "+PARS[ps[0]].he:ps.length===2?"פרשות "+PARS[ps[0]].he+" ו"+PARS[ps[1]].he:ps.length+" פרשות"};
+const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+
 // ---- options
 const saved=store.get("opt")||{};
 const opt={books:Array.isArray(saved.books)?saved.books.filter(hasBook):[],lvl:[1,2,3].includes(saved.lvl)?saved.lvl:1,
  types:Array.isArray(saved.types)?saved.types.filter(x=>TYPES[x]):[],len:LENS.includes(saved.len)?saved.len:10,
- sound:saved.sound!==false,timer:saved.timer!==false,niq:saved.niq!==false};
+ sound:saved.sound!==false,timer:saved.timer!==false,niq:saved.niq!==false,
+ // parashot: when some are chosen they take the place of the books
+ pars:Array.isArray(saved.pars)?saved.pars.filter(i=>Number.isInteger(i)&&PARS[i]):[]};
 if(!opt.books.length)opt.books=[QBK[0]];
 if(!opt.types.length)opt.types=TORDER.slice();
 const save=()=>store.set("opt",opt);
-const curSet=()=>({books:opt.books.slice(),lvl:opt.lvl,types:opt.types.slice(),label:selLabel()});
+const curSet=()=>({books:opt.books.slice(),pars:opt.pars.slice(),lvl:opt.lvl,types:opt.types.slice(),label:selLabel()});
 // the questions of a selection, in all levels; a game takes the chosen level, and fills from the nearest level when it has too few
-const inSet=(s,q)=>s.books.includes(q.b)&&s.types.includes(q.t);
+const byPar=s=>!!(s.pars&&s.pars.length);
+const inSet=(s,q)=>(byPar(s)?s.pars.includes(q.p):s.books.includes(q.b))&&s.types.includes(q.t);
 // one game never has two questions on the same verse (one would give away the other): vk is a question's verses
 const vk=q=>q.vk||(q.vk=q.v.map(x=>q.b+" "+x[0]));
 function distinct(list,used){used=used||new Set();const out=[];
@@ -725,15 +798,15 @@ function distinct(list,used){used=used||new Set();const out=[];
  return out}
 const pool=()=>distinct(QS.filter(q=>inSet(opt,q)&&q.l===opt.lvl));
 const avail=()=>distinct(QS.filter(q=>inSet(opt,q))).length;
-const effLen=()=>opt.len?Math.min(opt.len,avail()):pool().length;
+const effLen=()=>opt.len?Math.min(opt.len,avail()):pool().length||avail();
 const NEAR={1:[2,3],2:[1,3],3:[2,1]};
 function setLabel(s){
- const b=s.books.length===BOOKS.length?"כל התורה":s.books.length<=2?s.books.map(bookHe).join(" + "):s.books.length+" חומשים";
+ const b=byPar(s)?parsName(s.pars):s.books.length===BOOKS.length?"כל התורה":s.books.length<=2?s.books.map(bookHe).join(" + "):s.books.length+" חומשים";
  const ty=s.types.length===TORDER.length?"כל הסוגים":s.types.map(x=>TYPES[x].n).join(" + ");
  return b+" · "+LVLN[s.lvl]+" · "+ty;
 }
 const selLabel=()=>setLabel(opt);
-const keyOf=s=>"b-"+s.books.slice().sort().join(".")+"-"+s.lvl+"-"+TORDER.filter(x=>s.types.includes(x)).join("");
+const keyOf=s=>(byPar(s)?"p-"+s.pars.slice().sort((a,b)=>a-b).join("."):"b-"+s.books.slice().sort().join("."))+"-"+s.lvl+"-"+TORDER.filter(x=>s.types.includes(x)).join("");
 const selKey=()=>keyOf(opt);
 
 // smart repetition (Leitner boxes) per question: missed questions drop to box 0 and come back more often
@@ -784,24 +857,42 @@ function show(s){
 // ---- home screen
 function chips(){
  const cnt=f=>QS.filter(f).length;
+ const bp=byPar(opt);
  $("books").innerHTML=BOOKS.map(([id,he])=>{const ok=hasBook(id),n=cnt(q=>q.b===id&&opt.types.includes(q.t)&&q.l===opt.lvl);
-  return `<button class="chip" data-book="${id}" aria-pressed="${ok&&opt.books.includes(id)}"${ok?"":" disabled"}>${he}${ok?`<span class="n">${n}</span>`:'<span class="soon">בקרוב</span>'}</button>`}).join("");
+  return `<button class="chip" data-book="${id}" aria-pressed="${ok&&!bp&&opt.books.includes(id)}"${ok?"":" disabled"}>${he}${ok?`<span class="n">${n}</span>`:'<span class="soon">בקרוב</span>'}</button>`}).join("");
  $("lvls").innerHTML=[1,2,3].map(l=>`<button class="chip len" data-lvl="${l}" aria-pressed="${opt.lvl===l}">${LVLN[l]}</button>`).join("");
- $("types").innerHTML=TORDER.map(x=>{const n=cnt(q=>opt.books.includes(q.b)&&q.t===x&&q.l===opt.lvl);
+ renderParRow();
+ $("types").innerHTML=TORDER.map(x=>{const n=cnt(q=>inSet({...opt,types:[x]},q)&&q.l===opt.lvl);
   return `<button class="chip" data-type="${x}" aria-pressed="${opt.types.includes(x)}">${TYPES[x].n}<span class="n">${n}</span></button>`}).join("");
  const p=pool(),pn=p.length,eff=effLen(),av=avail();
  $("lens").innerHTML=LENS.map(n=>{const off=n!==0&&n>av,on=n===0?!opt.len||opt.len>av:n===opt.len&&!off;
-  return `<button class="chip len" data-len="${n}" aria-pressed="${on}"${off?" disabled":""}>${n===0?`הכול<span class="n">${pn}</span>`:n}</button>`}).join("");
- $("go").disabled=pn<1;
- $("lenNote").textContent=pn?t.willBe(eff,selLabel())+(eff>pn?" · חלק מהשאלות מרמה אחרת":""):"אין שאלות בבחירה הזו";
+  return `<button class="chip len" data-len="${n}" aria-pressed="${on}"${off?" disabled":""}>${n===0?`הכול<span class="n">${pn||av}</span>`:n}</button>`}).join("");
+ $("go").disabled=av<1;
+ $("lenNote").textContent=av?t.willBe(eff,selLabel())+(eff>pn?" · חלק מהשאלות מרמה אחרת":""):"אין שאלות בבחירה הזו";
  const m=p.filter(mastered).length;
  $("mbar").style.width=(pn?m/pn*100:0)+"%";$("mtext").textContent=t.mastered(m,pn,selLabel());
  $("snd").setAttribute("aria-pressed",opt.sound);
  $("timerHome").setAttribute("aria-pressed",opt.timer);$("niqHome").setAttribute("aria-pressed",opt.niq);
 }
-// the marquee: openings of verses from the chosen books
+// the parashot row: the picker (or what it chose, with × to clear) and this week's parasha
+const parCnt=(ps,lvl)=>QS.filter(q=>ps.includes(q.p)&&opt.types.includes(q.t)&&(!lvl||q.l===lvl)).length;
+function renderParRow(){
+ const bp=byPar(opt),wk=weekPs(),wn=wk.map(i=>PARS[i].he).join("-"),wOn=bp&&sameSet(opt.pars,wk);
+ $("parRow").innerHTML=`<button class="chip" id="parOpen" aria-haspopup="dialog" aria-pressed="${bp&&!wOn}">📜 ${bp&&!wOn?esc(parsName(opt.pars))+'<span class="x2" data-parclear title="ניקוי הבחירה">×</span>':"בחירת פרשות"}</button>`+
+  (wk.length?`<button class="chip" id="parWeek" aria-pressed="${wOn}"${parCnt(wk)?"":" disabled"} title="הפרשה של השבת הקרובה, לפי הלוח של ארץ ישראל">🕯️ פרשת השבוע: ${esc(wn)}<span class="n">${parCnt(wk,opt.lvl)}</span></button>`:"");
+}
+function renderPick(){
+ const wk=weekPs();
+ $("ppList").innerHTML=BOOKS.map(([b,he])=>`<h4>${he}</h4><div class="chips">`+PARS.map((x,i)=>x.b!==b?"":
+  `<button class="chip" data-par="${i}" aria-pressed="${opt.pars.includes(i)}"${parCnt([i])?"":" disabled"}>${esc(x.he)}<span class="n">${parCnt([i],opt.lvl)}</span></button>`).join("")+"</div>").join("");
+ $("ppWeek").textContent="🕯️ פרשת השבוע: "+wk.map(i=>PARS[i].he).join("-");$("ppWeek").disabled=!parCnt(wk);
+}
+const setPars=ps=>{opt.pars=ps;save();chips();renderMarquee();if(!$("parPick").classList.contains("hide"))renderPick()};
+function openPick(){renderPick();$("parPick").classList.remove("hide");$("ppDone").focus()}
+// the marquee: openings of verses from the chosen books or parashot
 function renderMarquee(){
- const tr=$("marq").firstElementChild,pick=shuffle(QS.filter(q=>q.t==="v"&&opt.books.includes(q.b))).slice(0,16);tr.innerHTML="";
+ const v=QS.filter(q=>q.t==="v"),sel=v.filter(q=>inSet({...opt,types:["v"]},q));
+ const tr=$("marq").firstElementChild,pick=shuffle(sel.length>=4?sel:v.filter(q=>opt.books.includes(q.b))).slice(0,16);tr.innerHTML="";
  for(let k=0;k<2;k++)pick.forEach(q=>{const d=document.createElement("span");d.className="wt";d.textContent=nq(q.q.replace(/…/g,"").trim());d.dir="rtl";tr.appendChild(d)});
 }
 
@@ -1182,9 +1273,10 @@ function confetti(){
 const CHG={
  max:()=>40,
  setOf:S=>S.set,
- encSet:(w,s)=>{w.str(s.books.join("."));w.u8(s.lvl);w.str(s.types.join(""));w.str(s.label||"")},
- decSet:r=>{const books=r.str().split(".").filter(hasBook),lvl=r.u8(),types=r.str().split("").filter(x=>TYPES[x]),label=r.str();
-  if(!books.length||![1,2,3].includes(lvl)||!types.length)throw 0;return {books,lvl,types,label:label||setLabel({books,lvl,types})}},
+ encSet:(w,s)=>{w.str(byPar(s)?"p"+s.pars.join("."):s.books.join("."));w.u8(s.lvl);w.str(s.types.join(""));w.str(s.label||"")},
+ decSet:r=>{const bs=r.str(),pars=bs[0]==="p"?bs.slice(1).split(".").map(Number).filter(i=>Number.isInteger(i)&&PARS[i]):[];
+  const books=bs[0]==="p"?[...new Set(pars.map(i=>PARS[i].b))]:bs.split(".").filter(hasBook),lvl=r.u8(),types=r.str().split("").filter(x=>TYPES[x]),label=r.str();
+  if(!books.length||![1,2,3].includes(lvl)||!types.length)throw 0;return {books,pars,lvl,types,label:label||setLabel({books,pars,lvl,types})}},
  qOf:(S,i)=>({id:S.qs[i].id,p:permOf(S.qs[i],S.hist[i].choices)}),
  encQ:(w,q)=>{w.str(q.id);w.u8(q.p[0]|q.p[1]<<2|q.p[2]<<4|q.p[3]<<6)},
  decQ:r=>{const id=r.str(),b=r.u8(),p=[b&3,b>>2&3,b>>4&3,b>>6&3];if(!QBI[id]||new Set(p).size!==4)return null;return {id,p}},
@@ -1197,7 +1289,7 @@ const CHG={
  sayHe:()=>{},
  chMsg:(s,n,tm,ch)=>`קיבלתי ${s}/${n} בחידון התנ״ך (${ch.set.label}). נראה אותך!`,
  replyMsg:(a,s,n,tm,ch)=>`סיימתי את האתגר של ${a} בחידון התנ״ך (${ch.set.label}): ${s}/${n}`+(tm?` בזמן ${tm}`:"")+".",
- // rematch: the same books, level and types, with other questions when there are enough
+ // rematch: the same books (or parashot), level and types, with other questions when there are enough
  rematch:(ch,to)=>start(null,null,{set:ch.set,n:ch.qs.length,timed:ch.timed,to,not:ch.qs.map(q=>q.id)})
 };
 // ---- challenge a friend by link (as in the flags quiz): the whole game travels in the link (?c=, a reply in ?r=), no server.
@@ -1353,23 +1445,31 @@ const closeShare=()=>$("share").classList.add("hide");$("shClose").onclick=close
 $("share").addEventListener("click",e=>{if(e.target.id==="share")closeShare()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("share").classList.contains("hide"))closeShare()});
 
-// ---- learn: every question by book and chapter, with the right answer, the wrong ones, the verse and a link to it
-const learnSel={b:null,c:"all"};
+// ---- learn: every question by book, parasha and chapter, with the right answer, the wrong ones, the verse and a link to it
+// ps: the chosen parashot of the book (none: all of them)
+const learnSel={b:null,c:"all",ps:[]};
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const vOf=q=>+q.r.split(",")[0].split(":")[1].split("-")[0];
 function renderLearn(){
  if(!hasBook(learnSel.b))learnSel.b=opt.books[0]||QBK[0];
- const b=learnSel.b,inB=QS.filter(q=>q.b===b);
+ const b=learnSel.b,inBook=QS.filter(q=>q.b===b),ps=learnSel.ps,wk=weekPs();
+ const inB=ps.length?inBook.filter(q=>ps.includes(q.p)):inBook;
  $("lbooks").innerHTML=BOOKS.filter(([id])=>hasBook(id)).map(([id,he])=>`<button class="chip" data-lb="${id}" aria-pressed="${id===b}">${he}<span class="n">${QS.filter(q=>q.b===id).length}</span></button>`).join("");
+ $("lpars").innerHTML=(wk.length?`<button class="chip" data-lp="week" aria-pressed="${sameSet(ps,wk)}" title="הפרשה של השבת הקרובה, לפי הלוח של ארץ ישראל">🕯️ פרשת השבוע</button>`:"")+
+  `<button class="chip" data-lp="all" aria-pressed="${!ps.length}">כל הפרשות</button>`+
+  PARS.map((x,i)=>{if(x.b!==b)return"";const n=inBook.filter(q=>q.p===i).length;
+   return `<button class="chip" data-lp="${i}" aria-pressed="${ps.includes(i)}"${n?"":" disabled"}>${esc(x.he)}<span class="n">${n}</span></button>`}).join("");
  const chs=[...new Set(inB.map(q=>q.c))].sort((x,y)=>x-y);
  if(learnSel.c!=="all"&&!chs.includes(learnSel.c))learnSel.c="all";
  $("lchaps").innerHTML=`<button class="chip" data-lc="all" aria-pressed="${learnSel.c==="all"}">כל הפרקים</button>`+
   chs.map(c=>`<button class="chip" data-lc="${c}" aria-pressed="${learnSel.c===c}" title="פרק ${heb(c)}">${heb(c)}</button>`).join("");
  const s=plain($("q").value).trim(),hit=q=>!s||[q.q,q.a,...q.w,q.rh,...q.v.map(v=>v[1])].some(x=>plain(x).includes(s));
- const list=inB.filter(q=>(s||learnSel.c==="all"||q.c===learnSel.c)&&hit(q)).sort((x,y)=>x.c-y.c||vOf(x)-vOf(y)||TORDER.indexOf(x.t)-TORDER.indexOf(y.t));
+ const list=inB.filter(q=>(s||learnSel.c==="all"||q.c===learnSel.c)&&hit(q)).sort((x,y)=>x.c-y.c||vOf(x)-vOf(y)||x.p-y.p||TORDER.indexOf(x.t)-TORDER.indexOf(y.t));
  let html="";
- chs.forEach(c=>{const cl=list.filter(q=>q.c===c);if(!cl.length)return;
-  html+=`<section class="reg"><div class="reg-h"><h2>${esc(bookHe(b))} · פרק ${heb(c)}<small>${cl.length} שאלות</small></h2></div><div class="qcards">`+cl.map(q=>
+ // a section for every parasha and chapter (a chapter can be in two parashot)
+ const secs=[...new Set(list.map(q=>q.p+":"+q.c))];
+ secs.forEach(sk=>{const [pp,c]=sk.split(":").map(Number),cl=list.filter(q=>q.p===pp&&q.c===c);
+  html+=`<section class="reg"><div class="reg-h"><h2>${esc(bookHe(b))} · פרק ${heb(c)}<small>פרשת ${esc(PARS[pp].he)} · ${cl.length} שאלות</small></h2></div><div class="qcards">`+cl.map(q=>
    `<div class="qcard"><span class="tags"><span>${TYPES[q.t].n}</span><span class="lv${q.l}">${LVLN[q.l]}</span></span>`+(mastered(q)?`<span class="got" aria-hidden="true">${CHECK}</span>`:"")+
    `<div class="qq${isVerse(q)?" vt":""}">${esc(nq(q.q))}</div><div class="qa">✓ ${ansHTML(q)}</div>`+
    `<div class="qw">תשובות שגויות: ${q.w.map(x=>`<bdi class="${ansVerse(q)?"vt":""}">${esc(nq(x))}</bdi>`).join(" · ")}</div>`+
@@ -1381,11 +1481,24 @@ function renderLearn(){
 document.addEventListener("click",e=>{
  const T=e.target,q=s=>T.closest(s);
  let x;
- if(x=q("[data-book]")){const id=x.dataset.book,i=opt.books.indexOf(id);if(i<0)opt.books.push(id);else if(opt.books.length>1)opt.books.splice(i,1);save();chips();renderMarquee()}
+ if(x=q("[data-book]")){const id=x.dataset.book,i=opt.books.indexOf(id);
+  if(byPar(opt)){opt.pars=[];opt.books=[id]} // from parashot back to books: this book
+  else if(i<0)opt.books.push(id);else if(opt.books.length>1)opt.books.splice(i,1);save();chips();renderMarquee()}
+ else if(q("[data-parclear]"))setPars([]);
+ else if(q("#parOpen"))openPick();
+ else if(q("#parWeek")||q("#ppWeek"))setPars(weekPs());
+ else if(x=q("[data-par]")){const i=+x.dataset.par;setPars(opt.pars.includes(i)?opt.pars.filter(y=>y!==i):opt.pars.concat(i).sort((a,b)=>a-b))}
+ else if(q("#ppClear"))setPars([]);
+ else if(q("#ppDone")||q("#ppClose")||T.id==="parPick")$("parPick").classList.add("hide");
  else if(x=q("[data-lvl]")){opt.lvl=+x.dataset.lvl;save();chips()}
  else if(x=q("[data-type]")){const id=x.dataset.type,i=opt.types.indexOf(id);if(i<0)opt.types.push(id);else if(opt.types.length>1)opt.types.splice(i,1);opt.types=TORDER.filter(y=>opt.types.includes(y));save();chips()}
  else if(x=q("[data-len]")){opt.len=+x.dataset.len;save();chips()}
- else if(x=q("[data-lb]")){learnSel.b=x.dataset.lb;learnSel.c="all";renderLearn()}
+ else if(x=q("[data-lb]")){learnSel.b=x.dataset.lb;learnSel.c="all";learnSel.ps=[];renderLearn()}
+ else if(x=q("[data-lp]")){const v=x.dataset.lp,ps=learnSel.ps;learnSel.c="all";
+  if(v==="all")learnSel.ps=[];
+  else if(v==="week"){const wk=weekPs();learnSel.b=PARS[wk[0]].b;learnSel.ps=wk.slice()}
+  else{const i=+v;learnSel.ps=ps.includes(i)?ps.filter(y=>y!==i):ps.concat(i).sort((a,b)=>a-b)}
+  renderLearn()}
  else if(x=q("[data-lc]")){learnSel.c=x.dataset.lc==="all"?"all":+x.dataset.lc;renderLearn()}
  else if(q("#niqHome")){opt.niq=!opt.niq;save();chips();renderMarquee()}
  else if(q("#timerHome")){opt.timer=!opt.timer;save();chips()}
@@ -1405,7 +1518,9 @@ const closeBoard=()=>$("hs").classList.add("hide");$("hsClose").onclick=closeBoa
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal:not(.hide)").forEach(m=>m.classList.add("hide"))});
 $("prevBtn").onclick=goPrev;$("fwdBtn").onclick=goFwd;
 $("go").onclick=()=>start();
-$("goLearn").onclick=$("endLearn").onclick=()=>{learnSel.b=null;learnSel.c="all";show("learn")};
+// learn opens on the chosen parashot (those of the first one's book), or on the first chosen book
+$("goLearn").onclick=$("endLearn").onclick=()=>{const ps=opt.pars,b=ps.length?PARS[ps[0]].b:null;
+ learnSel.b=b;learnSel.c="all";learnSel.ps=b?ps.filter(i=>PARS[i].b===b):[];show("learn")};
 $("again").onclick=()=>start();
 $("retry").onclick=()=>start(shuffle(S.miss.map(x=>x.w)));
 $("q").addEventListener("input",renderLearn);
