@@ -16,7 +16,10 @@ Checks:
   of the five books; every question gets the parasha of its verses (p), and may not cross from one parasha to another.
   In the Prophets every chapter takes the place of a parasha: the units after the 54 parashot are the chapters, book
   by book, and a question there may not cross from one chapter to another;
-- the Prophets: at least 8 questions in every chapter with a story, and 3 in a chapter of lists (LISTS).
+- the Prophets: at least 8 questions in every chapter with a story, 3 in a chapter of lists (LISTS), and FAMILY's
+  number in a chapter whose story is not for a family game;
+- the numbering of the verses is the same as Sefaria's (tools/source/sefaria.json), where MERGED, MOVED and EMPTY
+  don't say otherwise.
 Warnings (for a look by eye): a wrong answer of a fact question whose words appear in its verses.
 
     python tools/build.py -p       # also print the parashot report (it is always written to parashot-report.csv)
@@ -36,7 +39,7 @@ from corpus import BOOKS, TORAH, cons, load, text  # noqa: E402
 ROOT = Path(__file__).parent.parent
 QDIR = Path(__file__).parent / "questions"
 FILES = {"Gen": "genesis.json", "Exod": "exodus.json", "Lev": "leviticus.json", "Num": "numbers.json", "Deut": "deuteronomy.json",
-         "Josh": "joshua.json"}
+         "Josh": "joshua.json", "Judg": "judges.json"}
 MIN_PER_BOOK = 60
 PER_LEVEL = 30  # the target: 90 questions a book, 30 at each level (10 v, 8 s, 12 f)
 TYPES = {"v": "השלם את הפסוק", "s": "מי אמר למי", "f": "שאלת עובדה"}
@@ -45,6 +48,9 @@ LEVELS = {1: "קל", 2: "בינוני", 3: "קשה"}
 # cities and borders (these chapters)
 PER_CHAPTER, PER_LIST = 8, 3
 LISTS = {"Josh": {12, 13, 15, 16, 17, 19, 20, 21}}
+# chapters whose story is not for a family game: only general questions, or none. Their least number of questions.
+# Judges 19 (the concubine in Gibeah): none. Judges 21 (Jabesh-gilead and the daughters of Shiloh): general ones only.
+FAMILY = {"Judg": {19: 0, 21: 3}}
 
 V = load()
 ORDER = list(V)  # verses in order
@@ -55,16 +61,73 @@ errors, warns = [], []
 PAR = json.loads((Path(__file__).parent / "parashot.json").read_text(encoding="utf-8"))["parashot"]
 PAR_OF = {}  # (book, chapter, verse) → index in PAR
 TORDER_V = [k for k in ORDER if k[0] in TORAH]  # the verses of the Torah, in order
-# Where the Leningrad Codex numbers the verses differently from Sefaria: the Ten Commandments in Exodus 20 are 26 verses
-# in the codex (every short commandment is a verse) and 23 in Sefaria, so Yitro ends at 20:23 there and at 20:26 here.
-# Joshua: the same number of verses in every chapter, and every verse starts and ends with the same words (checked
-# against Sefaria on 2026-12-14). Only 21:36-37 (the cities of Reuben) are in the codex and not in Sefaria's text.
-VERSIFICATION = {("Exod", "20:23"): "20:26"}
+# ---- the numbering of the verses. The questions (r, and so the id) use the codex's numbering (OSHB), but everything
+# shown (rh, the verses' labels) and the links to Sefaria use Sefaria's, which is the numbering of the printed Chumashim.
+# Where they differ:
+# - "לא תרצח, לא תנאף, לא תגנב, לא תענה" are 4 verses in the codex and one in Sefaria: Exodus 20:13-16 and Deuteronomy
+#   5:17-20. Every verse after them in the chapter is 3 lower in Sefaria (Exod 20:26 → 20:23, Deut 5:28 → 5:25).
+# - Numbers 25:19 ("ויהי אחרי המגפה") is the start of 26:1 in Sefaria.
+# - Joshua 21:36-37 (the cities of Reuben) are in the codex, and empty in Sefaria.
+# build.py checks this against tools/source/sefaria.json (made by tools/sefaria.py) every time: the same verses in every
+# chapter, and every verse starts and ends with the same word. A book without it there is an error.
+MERGED = {("Exod", 20): (13, 16), ("Deut", 5): (17, 20)}
+MOVED = {("Num", 25, 19): (26, 1)}
+EMPTY = {("Josh", 21, 36), ("Josh", 21, 37)}
+SEF = json.loads((Path(__file__).parent / "source" / "sefaria.json").read_text(encoding="utf-8"))
+
+
+def sef(k):
+    """A verse of the codex (book, chapter, verse) → its (chapter, verse) in Sefaria."""
+    if k in MOVED:
+        return MOVED[k]
+    b, c, v = k
+    if (b, c) in MERGED:
+        a, z = MERGED[(b, c)]
+        if a <= v <= z:
+            return c, a
+        if v > z:
+            return c, v - (z - a)
+    return c, v
+
+
+def codex(book, cv):
+    """"20:23" in Sefaria's numbering → the last verse of the codex that is part of it, as "20:26"."""
+    want = tuple(map(int, cv.split(":")))
+    ks = [k for k in ORDER if k[0] == book and sef(k) == want]
+    return f"{ks[-1][1]}:{ks[-1][2]}" if ks else cv
+
+
+def check_numbering():
+    """Every chapter of every book has the same verses as in Sefaria, and every verse starts and ends with the same
+    word (up to the spelling: ו, י, א and ה are left out, and a word joined to the next one in one text may be two)."""
+    norm = lambda w: re.sub("[ויאה]", "", w)  # the matres lectionis, and a trivial qere (סותו / סותה)
+    same = lambda x, y, f: norm(x) == norm(y) or f(norm(x), norm(y)) or f(norm(y), norm(x))
+    groups = defaultdict(list)  # (book, chapter, verse) in Sefaria → the codex's verses
+    for k in ORDER:
+        groups[(k[0], *sef(k))].append(k)
+    for code, _, bhe in BOOKS:
+        if code not in SEF:
+            errors.append(f"{bhe}: no numbering from Sefaria: run python tools/sefaria.py {code}")
+            continue
+        ours = {k for k in groups if k[0] == code}
+        theirs = {(code, int(c), i) for c, vs in SEF[code].items() for i in range(1, len(vs) + 1)}
+        for k in sorted(ours ^ theirs):
+            errors.append(f"numbering: {bhe} {k[1]}:{k[2]} is " + ("only in the codex" if k in ours else "only in Sefaria"))
+        for k in sorted(ours & theirs):
+            first, last = SEF[code][str(k[1])][k[2] - 1]
+            ks = groups[k]
+            if all(x in EMPTY for x in ks):
+                if first or last:
+                    errors.append(f"numbering: {bhe} {k[1]}:{k[2]} is not empty in Sefaria any more")
+                continue
+            a, z = cons(V[ks[0]][0][0]).split()[0], cons(V[ks[-1]][-1][0]).split()[-1]
+            if not (same(a, first, str.startswith) and same(z, last, str.endswith)):
+                errors.append(f"numbering: {bhe} {k[1]}:{k[2]} is {a}…{z} in the codex, {first}…{last} in Sefaria")
 
 
 def check_parashot():
     """Every parasha starts where the one before it ended, and ends right before the next one (or at the end of its
-    book); its "to" must say so, in the codex's numbering (VERSIFICATION). Sets PAR_OF, and "to" in the codex numbering."""
+    book); its "to" (in Sefaria's numbering) must say so. Sets PAR_OF, and "to" in the codex numbering."""
     if len(PAR) != 54:
         errors.append(f"parashot.json: {len(PAR)} parashot, 54 expected")
     starts = []
@@ -80,7 +143,7 @@ def check_parashot():
     for i, p in enumerate(PAR):
         last = (starts[i + 1] if i + 1 < len(PAR) else len(TORDER_V)) - 1
         z = TORDER_V[last]
-        to = VERSIFICATION.get((p["b"], p["to"]), p["to"])
+        to = codex(p["b"], p["to"])
         if z[0] != p["b"] or f"{z[1]}:{z[2]}" != to:
             errors.append(f"parasha {p['he']} should end at {p['to']}, but the next one starts after {z[0]} {z[1]}:{z[2]}")
         p["to"] = to
@@ -122,6 +185,7 @@ def heb(n):
     return out
 
 
+check_numbering()
 check_parashot()
 NPAR = len(PAR)  # 54: the units after them are chapters of the Prophets
 add_chapters()
@@ -140,16 +204,31 @@ def parse_refs(book, r):
     return out, parts
 
 
-def ref_he(bname, parts):
-    s = []
+def sef_parts(book, parts):
+    """The parts of a reference, in Sefaria's numbering: (chapter, verse, chapter, verse) each."""
+    out = []
     for c, a, b in parts:
-        s.append(f"{heb(c)}, {heb(a)}" + (f"-{heb(b)}" if b != a else ""))
+        x, y = sef((book, c, a)), sef((book, c, b))
+        if out and out[-1][2:] == x:  # Sefaria joins the verses: nothing new
+            out[-1] = (*out[-1][:2], *y)
+        else:
+            out.append((*x, *y))
+    return out
+
+
+def ref_he(bname, sparts):
+    s = []
+    for c, a, c2, b in sparts:
+        if c2 != c:
+            s.append(f"{heb(c)}, {heb(a)}-{heb(c2)}, {heb(b)}")
+        else:
+            s.append(f"{heb(c)}, {heb(a)}" + (f"-{heb(b)}" if b != a else ""))
     return bname + " " + "; ".join(s)
 
 
-def sefaria(ben, parts):
-    c, a, _ = parts[0]
-    c2, _, b = parts[-1]
+def sefaria(ben, sparts):
+    c, a = sparts[0][:2]
+    c2, b = sparts[-1][2:]
     if c2 == c:
         rng = f"{c}.{a}" + (f"-{b}" if b != a else "")
     else:
@@ -218,12 +297,12 @@ def build():
             if missing:
                 err(q, f"no such verse: {missing}")
                 continue
-            vt = [(f"{heb(k[1])}, {heb(k[2])}", text(V[k])) for k in refs]
+            vt = [("{}, {}".format(*map(heb, sef(k))), text(V[k])) for k in refs]
             pars = {PAR_OF.get(k) for k in refs}
             if len(pars) != 1:
                 err(q, "its verses are in more than one parasha or chapter: " + ", ".join(PAR[i]["he"] for i in pars if i is not None))
             item = {"b": code, "t": q["t"], "l": q["l"], "r": q["r"], "c": parts[0][0], "p": PAR_OF.get(refs[0]),
-                    "rh": ref_he(bhe, parts), "u": sefaria(ben, parts), "v": vt}
+                    "rh": ref_he(bhe, sef_parts(code, parts)), "u": sefaria(ben, sef_parts(code, parts)), "v": vt}
             vtext = " ".join(CVS[k] for k in refs)
 
             if q["t"] == "v":
@@ -355,12 +434,15 @@ def target(i):
     p = PAR[i]
     if "c" not in p:
         return None
+    if p["c"] in FAMILY.get(p["b"], {}):
+        return FAMILY[p["b"]][p["c"]]
     return PER_LIST if p["c"] in LISTS.get(p["b"], ()) else PER_CHAPTER
 
 
 def report(out, show=False):
     """parashot-report.csv: how many questions every parasha (and every chapter of the Prophets) has, of every type and
-    level. In the Prophets, the target column is the least number a chapter needs: 8 with a story, 3 of lists."""
+    level. In the Prophets, the target column is the least number a chapter needs: 8 with a story, 3 of lists, and
+    FAMILY's number in a chapter not for a family game."""
     cnt = Counter((it["p"], it["l"], it["t"]) for it in out)
     books = {c: h for c, _, h in BOOKS}
     head = ["ספר", "פרשה או פרק", "פסוקים", "יעד", "סה״כ"] + [LEVELS[l] for l in LEVELS] + [TYPES[t] for t in TYPES] + \
@@ -380,7 +462,8 @@ def report(out, show=False):
         for i in idx:
             p = PAR[i]
             g = target(i)
-            rows.append(row(bhe, p["he"], f"{p['from']}-{p['to']}", [i], "" if g is None else (f"{g} (רשימות)" if g == PER_LIST else g)))
+            note = " (משפחתי)" if p.get("c") in FAMILY.get(code, {}) else " (רשימות)" if g == PER_LIST else ""
+            rows.append(row(bhe, p["he"], f"{p['from']}-{p['to']}", [i], "" if g is None else f"{g}{note}"))
         rows.append(row(bhe, "כל החומש" if code in TORAH else "כל הספר", "", idx))
     rows.append(row("התורה", "כל הפרשות", "", list(range(NPAR))))
     rows.append(row("הנביאים", "כל הפרקים", "", list(range(NPAR, len(PAR)))))
