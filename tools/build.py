@@ -1,4 +1,4 @@
-"""Builds questions.js from tools/questions/*.json and the Torah text, and checks every question.
+"""Builds questions.js from tools/questions/*.json and the text of the Torah and the Prophets, and checks every question.
 
     python tools/build.py          # check, and write questions.js and review-sample.csv only if there are no errors
 
@@ -14,6 +14,9 @@ Checks:
 - four different answers, no duplicate questions, and the count per book, level and type;
 - the parashot (tools/parashot.json): 54, each starting right after the one before it, together covering every verse
   of the five books; every question gets the parasha of its verses (p), and may not cross from one parasha to another.
+  In the Prophets every chapter takes the place of a parasha: the units after the 54 parashot are the chapters, book
+  by book, and a question there may not cross from one chapter to another;
+- the Prophets: at least 8 questions in every chapter with a story, and 3 in a chapter of lists (LISTS).
 Warnings (for a look by eye): a wrong answer of a fact question whose words appear in its verses.
 
     python tools/build.py -p       # also print the parashot report (it is always written to parashot-report.csv)
@@ -28,25 +31,34 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from corpus import BOOKS, cons, load, text  # noqa: E402
+from corpus import BOOKS, TORAH, cons, load, text  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
 QDIR = Path(__file__).parent / "questions"
-FILES = {"Gen": "genesis.json", "Exod": "exodus.json", "Lev": "leviticus.json", "Num": "numbers.json", "Deut": "deuteronomy.json"}
+FILES = {"Gen": "genesis.json", "Exod": "exodus.json", "Lev": "leviticus.json", "Num": "numbers.json", "Deut": "deuteronomy.json",
+         "Josh": "joshua.json"}
 MIN_PER_BOOK = 60
 PER_LEVEL = 30  # the target: 90 questions a book, 30 at each level (10 v, 8 s, 12 f)
 TYPES = {"v": "השלם את הפסוק", "s": "מי אמר למי", "f": "שאלת עובדה"}
 LEVELS = {1: "קל", 2: "בינוני", 3: "קשה"}
+# the Prophets are counted by chapters: at least 8 questions in a chapter with a story, and 3 in a chapter of lists of
+# cities and borders (these chapters)
+PER_CHAPTER, PER_LIST = 8, 3
+LISTS = {"Josh": {12, 13, 15, 16, 17, 19, 20, 21}}
 
 V = load()
 ORDER = list(V)  # verses in order
 errors, warns = [], []
 
-# ---- the parashot: their boundaries (from Sefaria, checked against Hebcal), and the parasha of every verse
+# ---- the parashot: their boundaries (from Sefaria, checked against Hebcal), and the parasha of every verse.
+# After them, the units of the Prophets: every chapter is one (index 54 on).
 PAR = json.loads((Path(__file__).parent / "parashot.json").read_text(encoding="utf-8"))["parashot"]
 PAR_OF = {}  # (book, chapter, verse) → index in PAR
+TORDER_V = [k for k in ORDER if k[0] in TORAH]  # the verses of the Torah, in order
 # Where the Leningrad Codex numbers the verses differently from Sefaria: the Ten Commandments in Exodus 20 are 26 verses
 # in the codex (every short commandment is a verse) and 23 in Sefaria, so Yitro ends at 20:23 there and at 20:26 here.
+# Joshua: the same number of verses in every chapter, and every verse starts and ends with the same words (checked
+# against Sefaria on 2026-12-14). Only 21:36-37 (the cities of Reuben) are in the codex and not in Sefaria's text.
 VERSIFICATION = {("Exod", "20:23"): "20:26"}
 
 
@@ -61,22 +73,32 @@ def check_parashot():
         if a not in V:
             errors.append(f"parasha {p['he']}: its first verse {p['from']} is not in the text")
             return
-        starts.append(ORDER.index(a))
+        starts.append(TORDER_V.index(a))
     if starts[0] != 0 or starts != sorted(starts):
         errors.append("the parashot are not in order, from Genesis 1:1")
         return
     for i, p in enumerate(PAR):
-        last = (starts[i + 1] if i + 1 < len(PAR) else len(ORDER)) - 1
-        z = ORDER[last]
+        last = (starts[i + 1] if i + 1 < len(PAR) else len(TORDER_V)) - 1
+        z = TORDER_V[last]
         to = VERSIFICATION.get((p["b"], p["to"]), p["to"])
         if z[0] != p["b"] or f"{z[1]}:{z[2]}" != to:
             errors.append(f"parasha {p['he']} should end at {p['to']}, but the next one starts after {z[0]} {z[1]}:{z[2]}")
         p["to"] = to
-        for k in ORDER[starts[i]:last + 1]:
+        for k in TORDER_V[starts[i]:last + 1]:
             PAR_OF[k] = i
 
 
-check_parashot()
+def add_chapters():
+    """The Prophets: a unit for every chapter, after the parashot, with c (its chapter)."""
+    for code, _, _ in BOOKS:
+        if code in TORAH:
+            continue
+        chs = sorted({k[1] for k in ORDER if k[0] == code})
+        for c in chs:
+            last = max(k[2] for k in ORDER if k[0] == code and k[1] == c)
+            PAR.append({"id": f"{code}.{c}", "he": f"פרק {heb(c)}", "b": code, "from": f"{c}:1", "to": f"{c}:{last}", "c": c})
+            for n in range(1, last + 1):
+                PAR_OF[(code, c, n)] = len(PAR) - 1
 
 
 def err(q, msg):
@@ -98,6 +120,11 @@ def heb(n):
     if n:
         out += ones[n - 1]
     return out
+
+
+check_parashot()
+NPAR = len(PAR)  # 54: the units after them are chapters of the Prophets
+add_chapters()
 
 
 def parse_refs(book, r):
@@ -194,7 +221,7 @@ def build():
             vt = [(f"{heb(k[1])}, {heb(k[2])}", text(V[k])) for k in refs]
             pars = {PAR_OF.get(k) for k in refs}
             if len(pars) != 1:
-                err(q, "its verses are in more than one parasha: " + ", ".join(PAR[i]["he"] for i in pars if i is not None))
+                err(q, "its verses are in more than one parasha or chapter: " + ", ".join(PAR[i]["he"] for i in pars if i is not None))
             item = {"b": code, "t": q["t"], "l": q["l"], "r": q["r"], "c": parts[0][0], "p": PAR_OF.get(refs[0]),
                     "rh": ref_he(bhe, parts), "u": sefaria(ben, parts), "v": vt}
             vtext = " ".join(CVS[k] for k in refs)
@@ -300,9 +327,11 @@ def build():
 
 def write(out):
     pub = [{k: it[k] for k in ("id", "b", "t", "l", "c", "p", "r", "rh", "u", "q", "a", "w", "v")} for it in out]
-    books = [{"id": c, "en": e, "he": h} for c, e, h in BOOKS]
-    # the parashot, in order (a question's p is an index here): name, book, first and last verse
-    pars = [{"id": p["id"], "he": p["he"], "b": p["b"], "from": p["from"], "to": p["to"]} for p in PAR]
+    # g: the part of the Tanakh (t the Torah, n the Prophets)
+    books = [{"id": c, "en": e, "he": h, "g": "t" if c in TORAH else "n"} for c, e, h in BOOKS]
+    # the parashot, in order (a question's p is an index here): name, book, first and last verse; then the chapters of
+    # the Prophets, as units of their own (with c, the chapter)
+    pars = [{k: p[k] for k in ("id", "he", "b", "from", "to", "c") if k in p} for p in PAR]
     js = ("// Generated by tools/build.py from tools/questions/*.json, tools/parashot.json and the Westminster Leningrad Codex (OSHB). Do not edit.\n"
           "const QB=" + json.dumps({"books": books, "parashot": pars, "qs": pub}, ensure_ascii=False, separators=(",", ":")) + ";\n")
     (ROOT / "questions.js").write_text(js, encoding="utf-8")
@@ -321,16 +350,25 @@ def write(out):
     report(out)
 
 
+def target(i):
+    """The least number of questions a chapter of the Prophets needs (None for a parasha)."""
+    p = PAR[i]
+    if "c" not in p:
+        return None
+    return PER_LIST if p["c"] in LISTS.get(p["b"], ()) else PER_CHAPTER
+
+
 def report(out, show=False):
-    """parashot-report.csv: how many questions every parasha has, of every type and level."""
+    """parashot-report.csv: how many questions every parasha (and every chapter of the Prophets) has, of every type and
+    level. In the Prophets, the target column is the least number a chapter needs: 8 with a story, 3 of lists."""
     cnt = Counter((it["p"], it["l"], it["t"]) for it in out)
     books = {c: h for c, _, h in BOOKS}
-    head = ["חומש", "פרשה", "פסוקים", "סה״כ"] + [LEVELS[l] for l in LEVELS] + [TYPES[t] for t in TYPES] + \
+    head = ["ספר", "פרשה או פרק", "פסוקים", "יעד", "סה״כ"] + [LEVELS[l] for l in LEVELS] + [TYPES[t] for t in TYPES] + \
            [f"{LEVELS[l]}: {TYPES[t]}" for l in LEVELS for t in TYPES]
 
-    def row(book, name, verses, keys):
+    def row(book, name, verses, keys, goal=""):
         c = lambda f: sum(v for k, v in cnt.items() if k[0] in keys and f(k))
-        return [book, name, verses, c(lambda k: True)] + [c(lambda k, l=l: k[1] == l) for l in LEVELS] + \
+        return [book, name, verses, goal, c(lambda k: True)] + [c(lambda k, l=l: k[1] == l) for l in LEVELS] + \
                [c(lambda k, t=t: k[2] == t) for t in TYPES] + [cnt_of(keys, l, t) for l in LEVELS for t in TYPES]
 
     def cnt_of(keys, l, t):
@@ -341,23 +379,26 @@ def report(out, show=False):
         idx = [i for i, p in enumerate(PAR) if p["b"] == code]
         for i in idx:
             p = PAR[i]
-            rows.append(row(bhe, p["he"], f"{p['from']}-{p['to']}", [i]))
-        rows.append(row(bhe, "כל החומש", "", idx))
-    rows.append(row("התורה", "כל הפרשות", "", list(range(len(PAR)))))
+            g = target(i)
+            rows.append(row(bhe, p["he"], f"{p['from']}-{p['to']}", [i], "" if g is None else (f"{g} (רשימות)" if g == PER_LIST else g)))
+        rows.append(row(bhe, "כל החומש" if code in TORAH else "כל הספר", "", idx))
+    rows.append(row("התורה", "כל הפרשות", "", list(range(NPAR))))
+    rows.append(row("הנביאים", "כל הפרקים", "", list(range(NPAR, len(PAR)))))
     with open(ROOT / "parashot-report.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(head)
         w.writerows(rows)
     if show:
-        print(f"\n{'פרשה':<12}{'סה״כ':>5} | קל בינ קשה | השל מי עוב")
+        print(f"\n{'פרשה או פרק':<12}{'יעד':>4}{'סה״כ':>5} | קל בינ קשה | השל מי עוב")
         for r in rows:
-            print(f"{r[1]:<12}{r[3]:>5} | {r[4]:>2} {r[5]:>3} {r[6]:>3} | {r[7]:>3} {r[8]:>2} {r[9]:>3}")
-    empty = [r[1] for r in rows if r[3] == 0]
-    print(f"parashot: {len(PAR)}; without questions: {len(empty)}" + (f" ({', '.join(empty)})" if empty else ""))
+            print(f"{r[1]:<12}{str(r[3]).split()[0] if r[3] else '':>4}{r[4]:>5} | {r[5]:>2} {r[6]:>3} {r[7]:>3} | {r[8]:>3} {r[9]:>2} {r[10]:>3}")
+    empty = [PAR[i]["he"] for i in range(NPAR) if not any(it["p"] == i for it in out)]
+    print(f"parashot: {NPAR}; without questions: {len(empty)}" + (f" ({', '.join(empty)})" if empty else ""))
 
 
 if __name__ == "__main__":
     out = build()
+    books_he = {c: h for c, _, h in BOOKS}
     cnt = Counter((it["b"], it["l"], it["t"]) for it in out)
     for c, _, h in BOOKS:
         total = sum(v for k, v in cnt.items() if k[0] == c)
@@ -370,6 +411,12 @@ if __name__ == "__main__":
             n = sum(cnt[(c, l, t)] for t in TYPES)
             if n < PER_LEVEL:
                 warns.append(f"{h}: {LEVELS[l]} has {n} questions, the target is {PER_LEVEL}")
+    # the Prophets: every chapter has its least number of questions (8 with a story, 3 of lists)
+    per = Counter(it["p"] for it in out)
+    for i in range(NPAR, len(PAR)):
+        if per[i] < target(i):
+            p = PAR[i]
+            errors.append(f"{books_he[p['b']]} {p['he']}: {per[i]} questions, at least {target(i)} needed")
     if "-v" in sys.argv:
         for it in out:
             print(f"\n{it['id']} [{LEVELS[it['l']]}] {it['q']}\n   ✓ {it['a']}\n   ✗ " + "\n   ✗ ".join(it["w"]))

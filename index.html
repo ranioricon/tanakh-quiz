@@ -474,6 +474,10 @@ body[data-s=chal] .hill,body[data-s=cmp] .hill{height:clamp(24px,3vw,36px)}
 /* home: book chips (books still to come are disabled), types */
 .chip .soon{display:inline-block;font-size:11px;line-height:18px;margin-inline-start:6px;padding:0 7px;border-radius:999px;background:var(--soft);color:var(--mute)}
 .chips.books .chip{min-height:38px;padding:3px 14px}
+/* the Prophets: a group of their own after the five books, with a label */
+.chips.books .grp{align-self:center;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--mute)}
+.chips.books .grp::before{content:"";width:2px;height:24px;border-radius:2px;background:var(--line)}
+.ppcard h3.grp{margin:16px 0 0;padding-top:10px;border-top:2px solid var(--line);text-align:center;font-size:20px}
 .pair{grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.pair{grid-template-columns:auto auto auto}}
 .hero .marq .wt{font:700 16px/1.6 "Frank Ruhl Libre","David",serif}
@@ -503,6 +507,7 @@ body[data-s=play] .fb{gap:6px 12px}
 /* learn: every question by book and chapter, with its answer and source */
 .lhead .chips+.chips{margin-top:8px}
 .lhead .chips.chaps .chip{min-height:32px;min-width:38px;padding:1px 9px;font-size:14px}
+.lhead .chips:empty{display:none}
 .qcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
 .qcard{position:relative;display:grid;gap:6px;align-content:start;border-radius:14px;background:var(--tile);border:2px solid var(--line);padding:14px 14px 10px;text-align:start}
 .qcard .tags{position:absolute;top:-9px;inset-inline-start:10px;display:flex;gap:4px}
@@ -557,7 +562,7 @@ body[data-s=play] .fb{gap:6px 12px}
  <div class="wrap scene">
   <div data-v="home"><div class="hero">
    <h1>חידון התנ״ך</h1>
-   <p class="sub">כמה אתם בקיאים בתורה? משלימים פסוקים, מנחשים מי אמר למי ועונים על שאלות. אחרי כל תשובה מופיע הפסוק שממנו היא לקוחה.</p>
+   <p class="sub">כמה אתם בקיאים בתורה ובנביאים? משלימים פסוקים, מנחשים מי אמר למי ועונים על שאלות. אחרי כל תשובה מופיע הפסוק שממנו היא לקוחה.</p>
    <div class="cta"><button class="btn alt" id="goLearn">📖 מצב למידה</button></div>
    <div class="marq" id="marq" aria-hidden="true"><div class="track"></div></div>
   </div></div>
@@ -582,7 +587,7 @@ body[data-s=play] .fb{gap:6px 12px}
   </div></div>
   <div data-v="learn"><div class="lhead">
    <h1>מצב למידה</h1>
-   <p class="sub">כל השאלות לפי חומש, פרשה ופרק, עם התשובות והמקורות.</p>
+   <p class="sub">כל השאלות לפי ספר, פרשה ופרק, עם התשובות והמקורות.</p>
    <div class="chips" id="lbooks"></div>
    <div class="chips lpars" id="lpars"></div>
    <input class="search" id="q" type="search" autocomplete="off" placeholder="חיפוש בשאלות ובתשובות…" aria-label="חיפוש בשאלות ובתשובות">
@@ -599,7 +604,7 @@ body[data-s=play] .fb{gap:6px 12px}
 <main class="wrap">
  <section data-v="home"><div class="panel">
   <div class="qhead"><button class="ttsT" id="niqHome" aria-pressed="true"><span class="sw" aria-hidden="true"></span><span>ניקוד</span></button><button class="ttsT" id="timerHome" aria-pressed="true"><span class="sw" aria-hidden="true"></span><span>עם שעון ⏱</span></button><button class="hsb" id="hsHome">🏆 שיאים</button></div>
-  <div><h2>בחרו חומש או פרשה</h2><div class="chips books" id="books"></div><div class="chips pars" id="parRow"></div></div>
+  <div><h2>בחרו ספר, פרשה או פרק</h2><div class="chips books" id="books"></div><div class="chips pars" id="parRow"></div></div>
   <div class="pair" id="pair">
    <div><h2>רמה</h2><div class="chips" id="lvls"></div></div>
    <div><h2>סוג השאלות</h2><div class="chips" id="types"></div></div>
@@ -658,7 +663,7 @@ body[data-s=play] .fb{gap:6px 12px}
 <div class="modal hide" id="hs" role="dialog" aria-modal="true"><div class="mcard hscard"><button class="x" id="hsClose" aria-label="סגירה">×</button><div class="board" id="hsBoard"></div></div></div>
 <div class="modal hide" id="parPick" role="dialog" aria-modal="true" aria-labelledby="ppT"><div class="mcard ppcard">
  <button class="x" id="ppClose" aria-label="סגירה">×</button>
- <h3 id="ppT">בחרו פרשות</h3><p class="ppsub">אחת או כמה. המספר הוא מספר השאלות ברמה ובסוגים שבחרתם.</p>
+ <h3 id="ppT">בחרו פרשות או פרקים</h3><p class="ppsub">אחד או כמה. בתורה לפי פרשות, ובנביאים לפי פרקים. המספר הוא מספר השאלות ברמה ובסוגים שבחרתם.</p>
  <div id="ppList"></div>
  <div class="row"><button class="btn alt" id="ppWeek"></button><button class="btn alt" id="ppClear">ניקוי</button><button class="btn" id="ppDone">סיום</button></div>
 </div></div>
@@ -686,8 +691,9 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const LVLN=["","קל","בינוני","קשה"],LENS=[10,20,30,40,0];
 // question types: complete the verse, who said to whom, facts (who, what, where, how many)
 const TYPES={v:{n:"השלם את הפסוק",ask:"השלימו את הפסוק"},s:{n:"מי אמר למי",ask:"מי אמר למי?"},f:{n:"שאלות עובדה",ask:"מה התשובה הנכונה?"}},TORDER=["v","s","f"];
-// the five books; those without questions yet are shown as "soon"
-const BOOKS=[["Gen","בראשית"],["Exod","שמות"],["Lev","ויקרא"],["Num","במדבר"],["Deut","דברים"]],bookHe=id=>(BOOKS.find(b=>b[0]===id)||[,id])[1];
+// the books: the five of the Torah (g "t"), then the Prophets (g "n"); those without questions yet are shown as "soon"
+const BOOKS=[["Gen","בראשית","t"],["Exod","שמות","t"],["Lev","ויקרא","t"],["Num","במדבר","t"],["Deut","דברים","t"],["Josh","יהושע","n"]],bookHe=id=>(BOOKS.find(b=>b[0]===id)||[,id])[1];
+const TORAH=BOOKS.filter(b=>b[2]==="t").map(b=>b[0]),isTorah=id=>TORAH.includes(id);
 const QBK=QB.books.map(b=>b.id),hasBook=b=>QBK.includes(b);
 // niqqud: the texts come with it; with the "ניקוד" switch off it is removed (all points, keeping the maqaf)
 // the divine name (יהוה, with any niqqud, also after a prefix such as לַיהוָה) is shown as ה׳; the source text is not changed
@@ -728,8 +734,9 @@ const choicesOf=q=>shuffle([{a:q.a,key:q.key},...q.w.map((a,i)=>({a,key:q.key+"#
 const choicesBy=(q,p)=>p.map(j=>j===0?{a:q.a,key:q.key}:{a:q.w[j-1],key:q.key+"#"+(j-1)});
 const permOf=(q,ch)=>ch.map(x=>x.key===q.key?0:+x.key.split("#")[1]+1);
 
-// ---- parashot (questions.js, from tools/parashot.json): a question's p is its parasha, an index in PARS
-const PARS=QB.parashot;
+// ---- parashot (questions.js, from tools/parashot.json): a question's p is its parasha, an index in PARS.
+// In the Prophets a chapter takes the place of a parasha: the units after the 54 parashot are chapters (with c).
+const PARS=QB.parashot,isChap=i=>PARS[i].c!=null;
 // ---- this week's parasha, by the calendar of Israel, worked out here (no server). The Hebrew calendar (the molad and its
 // postponements) gives every year's Rosh Hashana; the year's Shabbatot, without the festivals, get the parashot in order,
 // held in place by three fixed points (Tzav before Pesach in a regular year, Devarim on the Shabbat before Tisha B'Av,
@@ -773,8 +780,13 @@ const WEEK=(()=>{
  return {at,year,rh,today:()=>{const n=new Date();return Math.round(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5)}};
 })();
 const weekPs=()=>{const w=WEEK.at(WEEK.today());return w?w.ps:[]};
-// "פרשת וישב", "פרשות ויקהל ופקודי", "3 פרשות"
-const parsName=ps=>{ps=ps.slice().sort((a,b)=>a-b);return ps.length===1?"פרשת "+PARS[ps[0]].he:ps.length===2?"פרשות "+PARS[ps[0]].he+" ו"+PARS[ps[1]].he:ps.length+" פרשות"};
+// "פרשת וישב", "פרשות ויקהל ופקודי", "3 פרשות"; chapters: "יהושע פרק ג", "יהושע פרקים א–ג", "יהושע פרקים ב, ה", "יהושע · 4 פרקים"
+const parsName=ps=>{ps=ps.slice().sort((a,b)=>a-b);const ch=ps.filter(isChap),pa=ps.filter(i=>!isChap(i));
+ if(!ch.length)return ps.length===1?"פרשת "+PARS[ps[0]].he:ps.length===2?"פרשות "+PARS[ps[0]].he+" ו"+PARS[ps[1]].he:ps.length+" פרשות";
+ if(pa.length)return ps.length+" פרשות ופרקים";
+ const bs=[...new Set(ch.map(i=>PARS[i].b))];if(bs.length>1)return ch.length+" פרקים";
+ const cs=ch.map(i=>PARS[i].c),bk=bookHe(bs[0]),run=cs.every((c,k)=>!k||c===cs[k-1]+1);
+ return cs.length===1?bk+" פרק "+heb(cs[0]):run?bk+" פרקים "+heb(cs[0])+"–"+heb(cs[cs.length-1]):cs.length<=3?bk+" פרקים "+cs.map(heb).join(", "):bk+" · "+cs.length+" פרקים"};
 const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
 
 // ---- options
@@ -801,7 +813,7 @@ const avail=()=>distinct(QS.filter(q=>inSet(opt,q))).length;
 const effLen=()=>opt.len?Math.min(opt.len,avail()):pool().length||avail();
 const NEAR={1:[2,3],2:[1,3],3:[2,1]};
 function setLabel(s){
- const b=byPar(s)?parsName(s.pars):s.books.length===BOOKS.length?"כל התורה":s.books.length<=2?s.books.map(bookHe).join(" + "):s.books.length+" חומשים";
+ const b=byPar(s)?parsName(s.pars):sameSet(s.books,TORAH)?"כל התורה":s.books.length<=2?s.books.map(bookHe).join(" + "):s.books.length+(s.books.every(isTorah)?" חומשים":" ספרים");
  const ty=s.types.length===TORDER.length?"כל הסוגים":s.types.map(x=>TYPES[x].n).join(" + ");
  return b+" · "+LVLN[s.lvl]+" · "+ty;
 }
@@ -858,8 +870,8 @@ function show(s){
 function chips(){
  const cnt=f=>QS.filter(f).length;
  const bp=byPar(opt);
- $("books").innerHTML=BOOKS.map(([id,he])=>{const ok=hasBook(id),n=cnt(q=>q.b===id&&opt.types.includes(q.t)&&q.l===opt.lvl);
-  return `<button class="chip" data-book="${id}" aria-pressed="${ok&&!bp&&opt.books.includes(id)}"${ok?"":" disabled"}>${he}${ok?`<span class="n">${n}</span>`:'<span class="soon">בקרוב</span>'}</button>`}).join("");
+ $("books").innerHTML=BOOKS.map(([id,he,g],k)=>{const ok=hasBook(id),n=cnt(q=>q.b===id&&opt.types.includes(q.t)&&q.l===opt.lvl);
+  return (g==="n"&&BOOKS[k-1][2]!=="n"?'<span class="grp">נביאים</span>':"")+`<button class="chip" data-book="${id}" aria-pressed="${ok&&!bp&&opt.books.includes(id)}"${ok?"":" disabled"}>${he}${ok?`<span class="n">${n}</span>`:'<span class="soon">בקרוב</span>'}</button>`}).join("");
  $("lvls").innerHTML=[1,2,3].map(l=>`<button class="chip len" data-lvl="${l}" aria-pressed="${opt.lvl===l}">${LVLN[l]}</button>`).join("");
  renderParRow();
  $("types").innerHTML=TORDER.map(x=>{const n=cnt(q=>inSet({...opt,types:[x]},q)&&q.l===opt.lvl);
@@ -878,13 +890,14 @@ function chips(){
 const parCnt=(ps,lvl)=>QS.filter(q=>ps.includes(q.p)&&opt.types.includes(q.t)&&(!lvl||q.l===lvl)).length;
 function renderParRow(){
  const bp=byPar(opt),wk=weekPs(),wn=wk.map(i=>PARS[i].he).join("-"),wOn=bp&&sameSet(opt.pars,wk);
- $("parRow").innerHTML=`<button class="chip" id="parOpen" aria-haspopup="dialog" aria-pressed="${bp&&!wOn}">📜 ${bp&&!wOn?esc(parsName(opt.pars))+'<span class="x2" data-parclear title="ניקוי הבחירה">×</span>':"בחירת פרשות"}</button>`+
+ $("parRow").innerHTML=`<button class="chip" id="parOpen" aria-haspopup="dialog" aria-pressed="${bp&&!wOn}">📜 ${bp&&!wOn?esc(parsName(opt.pars))+'<span class="x2" data-parclear title="ניקוי הבחירה">×</span>':"פרשות ופרקים"}</button>`+
   (wk.length?`<button class="chip" id="parWeek" aria-pressed="${wOn}"${parCnt(wk)?"":" disabled"} title="הפרשה של השבת הקרובה, לפי הלוח של ארץ ישראל">🕯️ פרשת השבוע: ${esc(wn)}<span class="n">${parCnt(wk,opt.lvl)}</span></button>`:"");
 }
 function renderPick(){
  const wk=weekPs();
- $("ppList").innerHTML=BOOKS.map(([b,he])=>`<h4>${he}</h4><div class="chips">`+PARS.map((x,i)=>x.b!==b?"":
-  `<button class="chip" data-par="${i}" aria-pressed="${opt.pars.includes(i)}"${parCnt([i])?"":" disabled"}>${esc(x.he)}<span class="n">${parCnt([i],opt.lvl)}</span></button>`).join("")+"</div>").join("");
+ // the Torah by parashot; the Prophets (a heading of their own) by chapters, shown as their numbers
+ $("ppList").innerHTML=BOOKS.filter(([b])=>hasBook(b)).map(([b,he,g],k,a)=>(g==="n"&&(!k||a[k-1][2]!=="n")?'<h3 class="grp">נביאים</h3>':"")+`<h4>${he}</h4><div class="chips">`+PARS.map((x,i)=>x.b!==b?"":
+  `<button class="chip" data-par="${i}" aria-pressed="${opt.pars.includes(i)}"${parCnt([i])?"":" disabled"}${isChap(i)?` title="${esc(he+" "+x.he)}"`:""}>${esc(isChap(i)?heb(x.c):x.he)}<span class="n">${parCnt([i],opt.lvl)}</span></button>`).join("")+"</div>").join("");
  $("ppWeek").textContent="🕯️ פרשת השבוע: "+wk.map(i=>PARS[i].he).join("-");$("ppWeek").disabled=!parCnt(wk);
 }
 const setPars=ps=>{opt.pars=ps;save();chips();renderMarquee();if(!$("parPick").classList.contains("hide"))renderPick()};
@@ -1446,7 +1459,7 @@ $("share").addEventListener("click",e=>{if(e.target.id==="share")closeShare()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("share").classList.contains("hide"))closeShare()});
 
 // ---- learn: every question by book, parasha and chapter, with the right answer, the wrong ones, the verse and a link to it
-// ps: the chosen parashot of the book (none: all of them)
+// ps: the chosen parashot of the book (none: all of them); in the Prophets, its chosen chapters (units, as in PARS)
 const learnSel={b:null,c:"all",ps:[]};
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const vOf=q=>+q.r.split(",")[0].split(":")[1].split("-")[0];
@@ -1455,21 +1468,22 @@ function renderLearn(){
  const b=learnSel.b,inBook=QS.filter(q=>q.b===b),ps=learnSel.ps,wk=weekPs();
  const inB=ps.length?inBook.filter(q=>ps.includes(q.p)):inBook;
  $("lbooks").innerHTML=BOOKS.filter(([id])=>hasBook(id)).map(([id,he])=>`<button class="chip" data-lb="${id}" aria-pressed="${id===b}">${he}<span class="n">${QS.filter(q=>q.b===id).length}</span></button>`).join("");
- $("lpars").innerHTML=(wk.length?`<button class="chip" data-lp="week" aria-pressed="${sameSet(ps,wk)}" title="הפרשה של השבת הקרובה, לפי הלוח של ארץ ישראל">🕯️ פרשת השבוע</button>`:"")+
-  `<button class="chip" data-lp="all" aria-pressed="${!ps.length}">כל הפרשות</button>`+
+ const tor=isTorah(b);
+ $("lpars").innerHTML=(tor&&wk.length?`<button class="chip" data-lp="week" aria-pressed="${sameSet(ps,wk)}" title="הפרשה של השבת הקרובה, לפי הלוח של ארץ ישראל">🕯️ פרשת השבוע</button>`:"")+
+  `<button class="chip" data-lp="all" aria-pressed="${!ps.length}">${tor?"כל הפרשות":"כל הפרקים"}</button>`+
   PARS.map((x,i)=>{if(x.b!==b)return"";const n=inBook.filter(q=>q.p===i).length;
-   return `<button class="chip" data-lp="${i}" aria-pressed="${ps.includes(i)}"${n?"":" disabled"}>${esc(x.he)}<span class="n">${n}</span></button>`}).join("");
+   return `<button class="chip" data-lp="${i}" aria-pressed="${ps.includes(i)}"${n?"":" disabled"}${tor?"":` title="${esc(x.he)}"`}>${esc(tor?x.he:heb(x.c))}<span class="n">${n}</span></button>`}).join("");
  const chs=[...new Set(inB.map(q=>q.c))].sort((x,y)=>x-y);
- if(learnSel.c!=="all"&&!chs.includes(learnSel.c))learnSel.c="all";
- $("lchaps").innerHTML=`<button class="chip" data-lc="all" aria-pressed="${learnSel.c==="all"}">כל הפרקים</button>`+
-  chs.map(c=>`<button class="chip" data-lc="${c}" aria-pressed="${learnSel.c===c}" title="פרק ${heb(c)}">${heb(c)}</button>`).join("");
+ if(!tor||learnSel.c!=="all"&&!chs.includes(learnSel.c))learnSel.c="all";
+ $("lchaps").innerHTML=tor?`<button class="chip" data-lc="all" aria-pressed="${learnSel.c==="all"}">כל הפרקים</button>`+
+  chs.map(c=>`<button class="chip" data-lc="${c}" aria-pressed="${learnSel.c===c}" title="פרק ${heb(c)}">${heb(c)}</button>`).join(""):"";
  const s=plain($("q").value).trim(),hit=q=>!s||[q.q,q.a,...q.w,q.rh,...q.v.map(v=>v[1])].some(x=>plain(x).includes(s));
  const list=inB.filter(q=>(s||learnSel.c==="all"||q.c===learnSel.c)&&hit(q)).sort((x,y)=>x.c-y.c||vOf(x)-vOf(y)||x.p-y.p||TORDER.indexOf(x.t)-TORDER.indexOf(y.t));
  let html="";
  // a section for every parasha and chapter (a chapter can be in two parashot)
  const secs=[...new Set(list.map(q=>q.p+":"+q.c))];
  secs.forEach(sk=>{const [pp,c]=sk.split(":").map(Number),cl=list.filter(q=>q.p===pp&&q.c===c);
-  html+=`<section class="reg"><div class="reg-h"><h2>${esc(bookHe(b))} · פרק ${heb(c)}<small>פרשת ${esc(PARS[pp].he)} · ${cl.length} שאלות</small></h2></div><div class="qcards">`+cl.map(q=>
+  html+=`<section class="reg"><div class="reg-h"><h2>${esc(bookHe(b))} · פרק ${heb(c)}<small>${isChap(pp)?"":"פרשת "+esc(PARS[pp].he)+" · "}${cl.length} שאלות</small></h2></div><div class="qcards">`+cl.map(q=>
    `<div class="qcard"><span class="tags"><span>${TYPES[q.t].n}</span><span class="lv${q.l}">${LVLN[q.l]}</span></span>`+(mastered(q)?`<span class="got" aria-hidden="true">${CHECK}</span>`:"")+
    `<div class="qq${isVerse(q)?" vt":""}">${esc(nq(q.q))}</div><div class="qa">✓ ${ansHTML(q)}</div>`+
    `<div class="qw">תשובות שגויות: ${q.w.map(x=>`<bdi class="${ansVerse(q)?"vt":""}">${esc(nq(x))}</bdi>`).join(" · ")}</div>`+
