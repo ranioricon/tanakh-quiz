@@ -546,6 +546,8 @@ body[data-s=play] .fb{gap:6px 12px}
  .panel .chip .n{margin-inline-start:4px;padding:0 5px}
  .gorow{position:static;margin:12px 0 0;padding:0;background:none;gap:6px}
  .panel .mastery{margin-top:8px}
+ /* the choice is on the chips above: on a phone these two lines leave it out, so each stays on one line */
+ .lennote .lbl,#mtext .lbl{display:none}
  .foot{padding:6px 10px 8px;gap:0 12px;font-size:12px}
 }
 </style>
@@ -692,7 +694,7 @@ const LVLN=["","קל","בינוני","קשה"],LENS=[10,20,30,40,0];
 // question types: complete the verse, who said to whom, facts (who, what, where, how many)
 const TYPES={v:{n:"השלם את הפסוק",ask:"השלימו את הפסוק"},s:{n:"מי אמר למי",ask:"מי אמר למי?"},f:{n:"שאלות עובדה",ask:"מה התשובה הנכונה?"}},TORDER=["v","s","f"];
 // the books: the five of the Torah (g "t"), then the Prophets (g "n"); those without questions yet are shown as "soon"
-const BOOKS=[["Gen","בראשית","t"],["Exod","שמות","t"],["Lev","ויקרא","t"],["Num","במדבר","t"],["Deut","דברים","t"],["Josh","יהושע","n"],["Judg","שופטים","n"]],bookHe=id=>(BOOKS.find(b=>b[0]===id)||[,id])[1];
+const BOOKS=[["Gen","בראשית","t"],["Exod","שמות","t"],["Lev","ויקרא","t"],["Num","במדבר","t"],["Deut","דברים","t"],["Josh","יהושע","n"],["Judg","שופטים","n"],["1Sam","שמואל א","n"]],bookHe=id=>(BOOKS.find(b=>b[0]===id)||[,id])[1];
 const TORAH=BOOKS.filter(b=>b[2]==="t").map(b=>b[0]),isTorah=id=>TORAH.includes(id);
 const QBK=QB.books.map(b=>b.id),hasBook=b=>QBK.includes(b);
 // niqqud: the texts come with it; with the "ניקוד" switch off it is removed (all points, keeping the maqaf)
@@ -718,7 +720,7 @@ const t={
  sum:(s,n,b)=>`ענית נכון על ${s} מתוך ${n} · הרצף הארוך ביותר: ${b}`,rec:" · שיא חדש!",best:p=>` · השיא שלך: ${p}%`,chose:"בחרת: ",
  friend:"לאפס ולשאול חבר",backNow:"חזרה לשאלה הנוכחית",youOk:"כאן ענית נכון",youBad:h=>"כאן טעית. התשובה: "+h,review:n=>"מצב צפייה בשאלה "+n+" · הניקוד לא משתנה",
  friendTurn:"תור החבר! התשובה שלו לא משנה את הניקוד",fOk:"החבר צדק!",fBad:h=>"גם הפעם לא. התשובה: "+h,
- willBe:(n,r)=>`במשחק יהיו ${n} שאלות · ${r}`,mastered:(n,tt,r)=>`למדתם כבר ${n} מתוך ${tt} שאלות · ${r}`,
+ willBe:(n,r)=>`במשחק יהיו ${n} שאלות<span class="lbl"> · ${esc(r)}</span>`,mastered:(n,tt,r)=>`למדתם כבר ${n} מתוך ${tt} שאלות<span class="lbl"> · ${esc(r)}</span>`,
  help2:"להשאיר 2 תשובות",helpLeft:n=>n===0?"נגמר":"נותרו "+n,cheers:["מעולה!","בול!","אלוף!","יופי!","נהדר!","כל הכבוד!","יישר כוח!","בקיא!"],fire:n=>"רצף של "+n+"!",
  moreUp:n=>"↑ עוד "+n,moreDn:n=>"↓ עוד "+n,cardTip:"לחצו כדי לחזור לשאלה הזו",sec:"שנ׳",toSefaria:"לפסוק בספריא ↗",
  tTotal:"זמן כולל",tAvg:"ממוצע לתשובה",tFast:"התשובה הכי מהירה",hsT:"🏆 טבלת השיאים",hsEmpty:"עדיין אין כאן שיאים. שחקו ותהיו הראשונים!",
@@ -880,9 +882,9 @@ function chips(){
  $("lens").innerHTML=LENS.map(n=>{const off=n!==0&&n>av,on=n===0?!opt.len||opt.len>av:n===opt.len&&!off;
   return `<button class="chip len" data-len="${n}" aria-pressed="${on}"${off?" disabled":""}>${n===0?`הכול<span class="n">${pn||av}</span>`:n}</button>`}).join("");
  $("go").disabled=av<1;
- $("lenNote").textContent=av?t.willBe(eff,selLabel())+(eff>pn?" · חלק מהשאלות מרמה אחרת":""):"אין שאלות בבחירה הזו";
+ $("lenNote").innerHTML=av?t.willBe(eff,selLabel())+(eff>pn?" · חלק מהשאלות מרמה אחרת":""):"אין שאלות בבחירה הזו";
  const m=p.filter(mastered).length;
- $("mbar").style.width=(pn?m/pn*100:0)+"%";$("mtext").textContent=t.mastered(m,pn,selLabel());
+ $("mbar").style.width=(pn?m/pn*100:0)+"%";$("mtext").innerHTML=t.mastered(m,pn,selLabel());
  $("snd").setAttribute("aria-pressed",opt.sound);
  $("timerHome").setAttribute("aria-pressed",opt.timer);$("niqHome").setAttribute("aria-pressed",opt.niq);
 }

@@ -11,7 +11,7 @@ from pathlib import Path
 SRC = Path(__file__).parent / "source"
 NS = "{http://www.bibletechnologies.net/2003/OSIS/namespace}"
 BOOKS = [("Gen", "Genesis", "בראשית"), ("Exod", "Exodus", "שמות"), ("Lev", "Leviticus", "ויקרא"), ("Num", "Numbers", "במדבר"), ("Deut", "Deuteronomy", "דברים"),
-         ("Josh", "Joshua", "יהושע"), ("Judg", "Judges", "שופטים")]
+         ("Josh", "Joshua", "יהושע"), ("Judg", "Judges", "שופטים"), ("1Sam", "I_Samuel", "שמואל א")]
 TORAH = {"Gen", "Exod", "Lev", "Num", "Deut"}  # the other books are Prophets: filtered by chapters, not parashot
 
 # cantillation U+0591-U+05AF, meteg U+05BD, rafe U+05BF, upper/lower dots U+05C4/5, the morpheme slash, joiners
