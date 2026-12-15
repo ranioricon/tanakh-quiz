@@ -40,7 +40,7 @@ ROOT = Path(__file__).parent.parent
 QDIR = Path(__file__).parent / "questions"
 FILES = {"Gen": "genesis.json", "Exod": "exodus.json", "Lev": "leviticus.json", "Num": "numbers.json", "Deut": "deuteronomy.json",
          "Josh": "joshua.json", "Judg": "judges.json", "1Sam": "samuel1.json", "2Sam": "samuel2.json",
-         "1Kgs": "kings1.json"}
+         "1Kgs": "kings1.json", "2Kgs": "kings2.json"}
 MIN_PER_BOOK = 60
 PER_LEVEL = 30  # the target: 90 questions a book, 30 at each level (10 v, 8 s, 12 f)
 TYPES = {"v": "השלם את הפסוק", "s": "מי אמר למי", "f": "שאלת עובדה"}
@@ -74,6 +74,9 @@ TORDER_V = [k for k in ORDER if k[0] in TORAH]  # the verses of the Torah, in or
 MERGED = {("Exod", 20): (13, 16), ("Deut", 5): (17, 20)}
 MOVED = {("Num", 25, 19): (26, 1)}
 EMPTY = {("Josh", 21, 36), ("Josh", 21, 37)}
+# a word that is written differently in the two texts (not a difference of numbering): (codex, Sefaria)
+# - 2 Kings 12:22: the name of the first killer of Joash, יוזבד in the codex and יוזכר in Sefaria (Aleppo Codex).
+VARIANT = {("2Kgs", 12, 22): ("ויוזבד", "ויוזכר")}
 SEF = json.loads((Path(__file__).parent / "source" / "sefaria.json").read_text(encoding="utf-8"))
 
 
@@ -122,6 +125,8 @@ def check_numbering():
                     errors.append(f"numbering: {bhe} {k[1]}:{k[2]} is not empty in Sefaria any more")
                 continue
             a, z = cons(V[ks[0]][0][0]).split()[0], cons(V[ks[-1]][-1][0]).split()[-1]
+            if k in VARIANT and VARIANT[k] in ((a, first), (z, last)):
+                first, last = (a, last) if VARIANT[k] == (a, first) else (first, z)
             if not (same(a, first, str.startswith) and same(z, last, str.endswith)):
                 errors.append(f"numbering: {bhe} {k[1]}:{k[2]} is {a}…{z} in the codex, {first}…{last} in Sefaria")
 
