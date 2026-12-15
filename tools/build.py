@@ -39,7 +39,7 @@ from corpus import BOOKS, TORAH, cons, load, text  # noqa: E402
 ROOT = Path(__file__).parent.parent
 QDIR = Path(__file__).parent / "questions"
 FILES = {"Gen": "genesis.json", "Exod": "exodus.json", "Lev": "leviticus.json", "Num": "numbers.json", "Deut": "deuteronomy.json",
-         "Josh": "joshua.json", "Judg": "judges.json", "1Sam": "samuel1.json"}
+         "Josh": "joshua.json", "Judg": "judges.json", "1Sam": "samuel1.json", "2Sam": "samuel2.json"}
 MIN_PER_BOOK = 60
 PER_LEVEL = 30  # the target: 90 questions a book, 30 at each level (10 v, 8 s, 12 f)
 TYPES = {"v": "השלם את הפסוק", "s": "מי אמר למי", "f": "שאלת עובדה"}
@@ -50,7 +50,7 @@ PER_CHAPTER, PER_LIST = 8, 3
 LISTS = {"Josh": {12, 13, 15, 16, 17, 19, 20, 21}}
 # chapters whose story is not for a family game: only general questions, or none. Their least number of questions.
 # Judges 19 (the concubine in Gibeah): none. Judges 21 (Jabesh-gilead and the daughters of Shiloh): general ones only.
-FAMILY = {"Judg": {19: 0, 21: 3}}
+FAMILY = {"Judg": {19: 0, 21: 3}, "2Sam": {11: 3, 12: 8, 13: 5}}
 
 V = load()
 ORDER = list(V)  # verses in order
