@@ -39,7 +39,8 @@ from corpus import BOOKS, TORAH, cons, load, text  # noqa: E402
 ROOT = Path(__file__).parent.parent
 QDIR = Path(__file__).parent / "questions"
 FILES = {"Gen": "genesis.json", "Exod": "exodus.json", "Lev": "leviticus.json", "Num": "numbers.json", "Deut": "deuteronomy.json",
-         "Josh": "joshua.json", "Judg": "judges.json", "1Sam": "samuel1.json", "2Sam": "samuel2.json"}
+         "Josh": "joshua.json", "Judg": "judges.json", "1Sam": "samuel1.json", "2Sam": "samuel2.json",
+         "1Kgs": "kings1.json"}
 MIN_PER_BOOK = 60
 PER_LEVEL = 30  # the target: 90 questions a book, 30 at each level (10 v, 8 s, 12 f)
 TYPES = {"v": "השלם את הפסוק", "s": "מי אמר למי", "f": "שאלת עובדה"}
