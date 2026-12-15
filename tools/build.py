@@ -16,8 +16,9 @@ Checks:
   of the five books; every question gets the parasha of its verses (p), and may not cross from one parasha to another.
   In the Prophets every chapter takes the place of a parasha: the units after the 54 parashot are the chapters, book
   by book, and a question there may not cross from one chapter to another;
-- the Prophets: at least 8 questions in every chapter with a story, 3 in a chapter of lists (LISTS), and FAMILY's
-  number in a chapter whose story is not for a family game;
+- the Former Prophets: at least 8 questions in every chapter with a story, 3 in a chapter of lists (LISTS), and
+  FAMILY's number in a chapter whose story is not for a family game;
+- the Latter Prophets (LATER): at least 1 question in every chapter, and 3 a chapter on average in the whole book;
 - the numbering of the verses is the same as Sefaria's (tools/source/sefaria.json), where MERGED, MOVED and EMPTY
   don't say otherwise.
 Warnings (for a look by eye): a wrong answer of a fact question whose words appear in its verses.
@@ -40,7 +41,7 @@ ROOT = Path(__file__).parent.parent
 QDIR = Path(__file__).parent / "questions"
 FILES = {"Gen": "genesis.json", "Exod": "exodus.json", "Lev": "leviticus.json", "Num": "numbers.json", "Deut": "deuteronomy.json",
          "Josh": "joshua.json", "Judg": "judges.json", "1Sam": "samuel1.json", "2Sam": "samuel2.json",
-         "1Kgs": "kings1.json", "2Kgs": "kings2.json"}
+         "1Kgs": "kings1.json", "2Kgs": "kings2.json", "Isa": "isaiah.json"}
 MIN_PER_BOOK = 60
 PER_LEVEL = 30  # the target: 90 questions a book, 30 at each level (10 v, 8 s, 12 f)
 TYPES = {"v": "השלם את הפסוק", "s": "מי אמר למי", "f": "שאלת עובדה"}
@@ -52,6 +53,10 @@ LISTS = {"Josh": {12, 13, 15, 16, 17, 19, 20, 21}}
 # chapters whose story is not for a family game: only general questions, or none. Their least number of questions.
 # Judges 19 (the concubine in Gibeah): none. Judges 21 (Jabesh-gilead and the daughters of Shiloh): general ones only.
 FAMILY = {"Judg": {19: 0, 21: 3}, "2Sam": {11: 3, 12: 8, 13: 5}}
+# the Latter Prophets: at least 1 question in every chapter, and 3 a chapter on average in the book (more in the chapters
+# with a story and on the well-known verses, one in a chapter of a prophecy on a foreign nation)
+LATER = {"Isa"}
+PER_LATER, AVG_LATER = 1, 3
 
 V = load()
 ORDER = list(V)  # verses in order
@@ -76,7 +81,8 @@ MOVED = {("Num", 25, 19): (26, 1)}
 EMPTY = {("Josh", 21, 36), ("Josh", 21, 37)}
 # a word that is written differently in the two texts (not a difference of numbering): (codex, Sefaria)
 # - 2 Kings 12:22: the name of the first killer of Joash, יוזבד in the codex and יוזכר in Sefaria (Aleppo Codex).
-VARIANT = {("2Kgs", 12, 22): ("ויוזבד", "ויוזכר")}
+# - Isaiah 44:25: the last word, ישכל (the qere) in the codex and יסכל (the ketiv) in Sefaria.
+VARIANT = {("2Kgs", 12, 22): ("ויוזבד", "ויוזכר"), ("Isa", 44, 25): ("ישכל", "יסכל")}
 SEF = json.loads((Path(__file__).parent / "source" / "sefaria.json").read_text(encoding="utf-8"))
 
 
@@ -215,8 +221,8 @@ def sef_parts(book, parts):
     out = []
     for c, a, b in parts:
         x, y = sef((book, c, a)), sef((book, c, b))
-        if out and out[-1][2:] == x:  # Sefaria joins the verses: nothing new
-            out[-1] = (*out[-1][:2], *y)
+        if out and (out[-1][2:] == x or (out[-1][2] == x[0] and out[-1][3] + 1 == x[1])):
+            out[-1] = (*out[-1][:2], *y)  # Sefaria joins the verses, or the parts are next to each other: one range
         else:
             out.append((*x, *y))
     return out
@@ -442,6 +448,8 @@ def target(i):
         return None
     if p["c"] in FAMILY.get(p["b"], {}):
         return FAMILY[p["b"]][p["c"]]
+    if p["b"] in LATER:
+        return PER_LATER
     return PER_LIST if p["c"] in LISTS.get(p["b"], ()) else PER_CHAPTER
 
 
@@ -468,9 +476,10 @@ def report(out, show=False):
         for i in idx:
             p = PAR[i]
             g = target(i)
-            note = " (משפחתי)" if p.get("c") in FAMILY.get(code, {}) else " (רשימות)" if g == PER_LIST else ""
+            note = " (משפחתי)" if p.get("c") in FAMILY.get(code, {}) else " (רשימות)" if g == PER_LIST and code not in LATER else ""
             rows.append(row(bhe, p["he"], f"{p['from']}-{p['to']}", [i], "" if g is None else f"{g}{note}"))
-        rows.append(row(bhe, "כל החומש" if code in TORAH else "כל הספר", "", idx))
+        rows.append(row(bhe, "כל החומש" if code in TORAH else "כל הספר", "", idx,
+                        f"{AVG_LATER * len(idx)} (ממוצע {AVG_LATER})" if code in LATER else ""))
     rows.append(row("התורה", "כל הפרשות", "", list(range(NPAR))))
     rows.append(row("הנביאים", "כל הפרקים", "", list(range(NPAR, len(PAR)))))
     with open(ROOT / "parashot-report.csv", "w", encoding="utf-8-sig", newline="") as f:
@@ -506,6 +515,12 @@ if __name__ == "__main__":
         if per[i] < target(i):
             p = PAR[i]
             errors.append(f"{books_he[p['b']]} {p['he']}: {per[i]} questions, at least {target(i)} needed")
+    # the Latter Prophets: 3 a chapter on average
+    for code in LATER:
+        n = sum(1 for p in PAR if p["b"] == code)
+        total = sum(1 for it in out if it["b"] == code)
+        if total < AVG_LATER * n:
+            errors.append(f"{books_he[code]}: {total} questions in {n} chapters, at least {AVG_LATER * n} needed (an average of {AVG_LATER})")
     if "-v" in sys.argv:
         for it in out:
             print(f"\n{it['id']} [{LEVELS[it['l']]}] {it['q']}\n   ✓ {it['a']}\n   ✗ " + "\n   ✗ ".join(it["w"]))

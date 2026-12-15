@@ -695,7 +695,7 @@ const LVLN=["","קל","בינוני","קשה"],LENS=[10,20,30,40,0];
 // question types: complete the verse, who said to whom, facts (who, what, where, how many)
 const TYPES={v:{n:"השלם את הפסוק",ask:"השלימו את הפסוק"},s:{n:"מי אמר למי",ask:"מי אמר למי?"},f:{n:"שאלות עובדה",ask:"מה התשובה הנכונה?"}},TORDER=["v","s","f"];
 // the books: the five of the Torah (g "t"), then the Prophets (g "n"); those without questions yet are shown as "soon"
-const BOOKS=[["Gen","בראשית","t"],["Exod","שמות","t"],["Lev","ויקרא","t"],["Num","במדבר","t"],["Deut","דברים","t"],["Josh","יהושע","n"],["Judg","שופטים","n"],["1Sam","שמואל א","n"],["2Sam","שמואל ב","n"],["1Kgs","מלכים א","n"],["2Kgs","מלכים ב","n"]],bookHe=id=>(BOOKS.find(b=>b[0]===id)||[,id])[1];
+const BOOKS=[["Gen","בראשית","t"],["Exod","שמות","t"],["Lev","ויקרא","t"],["Num","במדבר","t"],["Deut","דברים","t"],["Josh","יהושע","n"],["Judg","שופטים","n"],["1Sam","שמואל א","n"],["2Sam","שמואל ב","n"],["1Kgs","מלכים א","n"],["2Kgs","מלכים ב","n"],["Isa","ישעיהו","n"]],bookHe=id=>(BOOKS.find(b=>b[0]===id)||[,id])[1];
 const TORAH=BOOKS.filter(b=>b[2]==="t").map(b=>b[0]),isTorah=id=>TORAH.includes(id);
 const QBK=QB.books.map(b=>b.id),hasBook=b=>QBK.includes(b);
 // niqqud: the texts come with it; with the "ניקוד" switch off it is removed (all points, keeping the maqaf)
